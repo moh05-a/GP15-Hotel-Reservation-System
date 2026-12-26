@@ -29,7 +29,7 @@ Required inputs: room type, check-in date, check-out date, positive guest count,
 2. The backend validates the request and performs a **concurrency-safe inventory check** for every requested night.
 3. If capacity exists, a `Pending` reservation/hold is persisted atomically, with `created_at` and `expires_at = created_at + 5 minutes` (server time).
 4. A Pending hold consumes **one room-type inventory unit per booked night**. It does not reserve a specific room number.
-5. Other availability searches count **Confirmed reservations and unexpired Pending holds**; holds that reached `expires_at` are treated as unavailable to their holder and do not count against capacity, even if cleanup has not run.
+5. Availability searches count each Confirmed or CheckedIn reservation once, plus unexpired Pending holds. Holds that reached expires_at are unavailable to their holder and do not count against capacity, even if background cleanup has not run.
 6. The frontend shows the remaining five-minute countdown, but only the **server** decides whether a hold is active.
 7. Refreshing the page and retrying a payment **must not restart or extend** the deadline.
 8. Repeated Next submissions for the same attempt should reuse the same hold using an idempotency/request identifier rather than making duplicates.
@@ -51,7 +51,7 @@ Required inputs: room type, check-in date, check-out date, positive guest count,
 ## 5. Preventing overbooking
 
 - Capacity is determined for **every night** of the stay and is not based on selecting a physical room number.
-- Availability is reduced by active confirmed reservations and **unexpired Pending holds** for overlapping nights.
+- Availability is reduced by Confirmed and CheckedIn reservations counted once each, plus unexpired Pending holds for overlapping nights.
 - The availability check and Pending hold creation must use a **database concurrency-control strategy** (e.g., appropriate locks, serializable transaction with retries, or equivalent per-room-type/night inventory protection).
 - A plain read followed by an unrelated insert is **not** sufficient. Two concurrent requests for the last room must not both create holds.
 - Confirmation atomically converts a valid Pending hold into Confirmed; it must not consume an additional room-type inventory unit.
@@ -76,6 +76,21 @@ Required inputs: room type, check-in date, check-out date, positive guest count,
 - Save a **price snapshot** at confirmation, so later changes to room-type rates do not silently alter existing bookings.
 - Tax is a **configurable rate**, using a team-approved demonstration value; exact tax/rounding and additional charge rules will be coordinated with Increment 8.
 - For the 24-hour cancellation/modification rule, measure the cutoff against **14:00 on the scheduled check-in date** in hotel local time.
+
+### Reservation and Stay Data Constraints
+
+- Each reservation must reference exactly one guest and one room type.
+- The original hold deadline is calculated as created_at + 5 minutes. Failed payment attempts must never reset or extend it.
+- request_id must be unique to prevent duplicate hold creation.
+- booking_reference must be unique when present.
+- booking_reference, code_hash, nightly_rate_snapshot and price_snapshot are populated upon successful committed confirmation.
+- Only the secure hash of the secret booking code is stored.
+- Each stay must reference exactly one reservation and one physical room.
+- STAY.reservation_id must be a unique foreign key.
+- The assigned room must match the reserved room type.
+- The stay records the verifying receptionist.
+- A room must not have more than one active stay.
+- Booking-specific contact updates must not expose or automatically modify the guest's shared profile.
 
 ## 8. Cancellation policy (Increment 6 with Increment 8)
 
@@ -135,7 +150,7 @@ Alternative transitions:
 
 The business-policy choices above are accepted by the Increment 5 owner as working design decisions, pending team review. The following integration details should be checked during implementation and teammate review rather than silently assumed:
 
-- **Documentation synchronization:** existing `docs/requirements.md`, `docs/project_description.md` and `docs/incremental_development_plan.md` on `main` currently describe optional payment; revise through a separate reviewed PR as agreed.
+- **Documentation synchronization:** Keep the requirements, project description and incremental development plan aligned with mandatory successful simulated payment before booking confirmation.
 - **Ownership:** Increment 5 needs the basic simulated payment outcome; coordinate with Mohammad's Increment 8 for payment records, reversals, invoices and refunds.
 - **Inventory:** coordinate the availability and Out-of-Order room policies with Anas's Increment 3 and Zein's room-status work.
 - **Guest identity:** coordinate guest linking/reissue identity checks with Increment 4 and receptionist permissions.
