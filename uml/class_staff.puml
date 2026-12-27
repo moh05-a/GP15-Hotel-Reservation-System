@@ -1,0 +1,100 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam defaultFontColor #172C40
+skinparam ArrowColor #46677E
+skinparam classBackgroundColor #F6FAFC
+skinparam classHeaderBackgroundColor #D3EDF0
+skinparam classBorderColor #276775
+skinparam noteBackgroundColor #FFF6DF
+skinparam noteBorderColor #C28B30
+skinparam nodesep 38
+skinparam ranksep 45
+hide circle
+hide empty members
+title <color:#153E55>01   /   Staff access and accountability</color>
+left to right direction
+abstract class StaffUser {
+  -staffId: UUID
+  -username: String
+  -passwordHash: String
+  -role: StaffRole
+  -isActive: Boolean
+  -createdAt: Instant
+  --
+  +permits(action: Action): Boolean
+  +viewRooms(): Room[]
+  +signOut(): void
+}
+class StaffSession {
+  -sessionId: UUID
+  -tokenHash: String
+  -createdAt: Instant
+  -expiresAt: Instant
+  -revokedAt: Instant?
+  --
+  +validAt(now: Instant): Boolean
+  +revoke(now: Instant): void
+}
+enum StaffRole {
+  Receptionist
+  HotelManager
+  HousekeepingStaff
+}
+class AuditEvent {
+  -eventId: UUID
+  -actorType: ActorType
+  -action: String
+  -targetType: String
+  -targetId: UUID
+  -occurredAt: Instant
+  -requestId: UUID?
+  -outcome: String
+  --
+  +identifies(target: UUID): Boolean
+}
+enum ActorType {
+  STAFF
+  GUEST
+  SYSTEM
+}
+
+class Receptionist {
+  +manageGuest(id: UUID): Guest
+  +manageBooking(id: UUID): Reservation
+  +confirmIdentity(id: UUID): Boolean
+  +checkIn(id: UUID, room: UUID): Stay
+  +checkOut(id: UUID): Stay
+  +bill(id: UUID): Invoice
+}
+class HotelManager {
+  +manageRoom(id: UUID): Room
+  +setRate(type: UUID, rate: Money): void
+  +viewReport(period: DateRange): Metrics
+}
+class HousekeepingStaff {
+  +updateCleaning(room: UUID, state: CleaningStatus): void
+  +updateOperation(room: UUID, state: OperationalStatus): void
+}
+StaffUser <|-- Receptionist
+StaffUser <|-- HotelManager
+StaffUser <|-- HousekeepingStaff
+StaffUser "1" -- "0..*" StaffSession
+StaffUser "0..1" -- "0..*" AuditEvent : attributed to
+class AuthService <<service>> {
+  +login(username: String, password: Secret): StaffSession
+  +authorize(session: Token, action: Action): StaffUser
+  +logout(session: Token): void
+}
+
+AuthService ..> StaffSession
+AuthService ..> StaffUser
+StaffUser ..> StaffRole
+AuditEvent ..> ActorType
+note bottom of StaffRole
+  One discriminator per account.
+  Guest access is separate.
+end note
+@enduml
