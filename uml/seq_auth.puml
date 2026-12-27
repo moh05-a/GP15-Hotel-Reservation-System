@@ -1,79 +1,72 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam ArrowColor #24556C
+skinparam sequenceParticipantBackgroundColor #DAEFF0
+skinparam sequenceParticipantBorderColor #256272
+skinparam sequenceGroupBackgroundColor #E9F2F6
+skinparam sequenceGroupHeaderFontColor #133E57
+skinparam sequenceLifeLineBorderColor #7894A3
+skinparam noteBackgroundColor #FFF6DF
+skinparam noteBorderColor #C28B30
+skinparam ParticipantPadding 12
+skinparam maxMessageSize 225
+title UC-AU-01 to 03   /   Staff login, authorization and logout
+autonumber
+hide footbox
+actor "Staff member" as S
+boundary "Web Frontend" as UI
+control "Backend API" as API
+control "au : AuthService" as AU
+database "Application Database" as DB
 
-@startuml seq_auth
 
-title Hotel Reservation System - Staff Authentication
-
-actor "Hotel Staff" as Staff
-participant "React Frontend" as UI
-participant "FastAPI Backend" as API
-database "PostgreSQL Database" as DB
-
-== Staff Login ==
-
-Staff -> UI: Enter username and password
-UI -> API: POST /api/auth/login
-activate API
-
-API -> DB: Find staff account by username
-DB --> API: Staff details and password hash
-
-alt Valid password and active account
-    API -> API: Verify password hash
-    API -> API: Generate secure session token
-    API -> DB: Store hashed token and expiration
-    DB --> API: Session saved
-    API --> UI: 200 OK + HttpOnly session cookie
-    UI --> Staff: Display staff interface
-else Invalid credentials or inactive account
-    API --> UI: 401 Unauthorized
-    UI --> Staff: Display login error
+== Sign in ==
+S -> UI : Submit username and password
+UI -> API : POST /api/auth/login
+API -> AU : login(username, password)
+activate AU
+AU -> DB : Read staff account if within login limits
+DB --> AU : Active flag, role and password hash or no match
+alt Incorrect, inactive or throttled
+ AU --> API : Denied
+ API --> UI : Generic error, no session
+else Active account and valid password
+ AU -> DB : Save session owner, unique token hash, creation and expiry
+ DB --> AU : Saved
+ AU --> API : Session and transient cookie token
+ API --> UI : HttpOnly session cookie and permitted role
 end
-
-deactivate API
-
-== Access Protected Function ==
-
-Staff -> UI: Request protected function
-UI -> API: API request with session cookie
-activate API
-
-API -> DB: Validate session and load staff role
-DB --> API: Session and staff information
-
-alt Session invalid or expired
-    API --> UI: 401 Unauthorized
-else Session valid but role not permitted
-    API --> UI: 403 Forbidden
-else Session valid and role permitted
-    API -> API: Execute authorized operation
-    API --> UI: 200 OK + response data
+deactivate AU
+== Protected request ==
+S -> UI : Request a staff operation
+UI -> API : Request with cookie and CSRF proof for writes
+API -> AU : authorize(session, action)
+AU -> DB : Load staff and session by token hash
+DB --> AU : Account, role, revocation and expiry
+alt Absent, expired, revoked or inactive
+ AU --> API : Invalid session
+ API --> UI : 401
+else Role lacks permission
+ AU --> API : Denied
+ API --> UI : 403
+else Allowed
+ AU --> API : Staff identity
+ API --> UI : Authorized operation result
 end
-
-deactivate API
-
-== Staff Logout ==
-
-Staff -> UI: Click Logout
-UI -> API: POST /api/auth/logout
-activate API
-
-API -> DB: Revoke current session
-DB --> API: Session revoked
-
-API --> UI: 200 OK + clear session cookie
-UI --> Staff: Return to login page
-
-deactivate API
-
-== Access After Logout ==
-
-Staff -> UI: Request protected function
-UI -> API: API request
-activate API
-
-API --> UI: 401 Unauthorized
-UI --> Staff: Login required
-
-deactivate API
-
+== Logout and attempted reuse ==
+S -> UI : Sign out
+UI -> API : POST /api/auth/logout
+API -> AU : authorize(session, logout)
+AU --> API : Valid staff session
+API -> AU : logout(session)
+AU -> DB : Set revoked_at and audit logout
+AU --> API : Session invalidated
+API --> UI : Clear cookie
+UI -> API : Later protected request
+API -> AU : authorize(session, action)
+AU -> DB : Check for live session
+AU --> API : Invalid session
+API --> UI : 401
 @enduml

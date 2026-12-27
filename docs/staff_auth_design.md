@@ -67,7 +67,7 @@ This approach allows logout to invalidate access immediately.
 
 ## 5. Database Design
 
-The first increment requires two main database entities.
+The proposed staff access design contains three database entities: StaffUser, StaffSession, and AuditEvent.
 
 ### StaffUser
 
@@ -76,7 +76,7 @@ The first increment requires two main database entities.
 | staff_id | Unique staff identifier |
 | username | Unique login username |
 | password_hash | Securely hashed password |
-| role | Manager, Receptionist, or Housekeeping |
+| role | HotelManager, Receptionist, or HousekeepingStaff |
 | is_active | Whether the staff account can log in |
 | created_at | Account creation timestamp |
 
@@ -91,7 +91,21 @@ The first increment requires two main database entities.
 | expires_at | Session expiration timestamp |
 | revoked_at | Logout/invalidation timestamp, if revoked |
 
-One staff member may have multiple sessions, depending on the final session policy.
+### AuditEvent
+
+| Attribute | Description |
+|---|---|
+| event_id | Unique audit event identifier |
+| staff_id | Staff identifier, if applicable |
+| actor_type | STAFF, GUEST, or SYSTEM |
+| action | Recorded action |
+| target_type | Type of affected record |
+| target_id | Identifier of the affected record |
+| occurred_at | Event timestamp |
+| request_id | Related request identifier, if available |
+| outcome | Result of the action |
+
+One staff member may have multiple sessions, depending on the final session policy. StaffUser is abstract in the [staff class diagram](../uml/rendered/class_staff.svg). Each role selects one specialization in a shared table. The backend checks the current active account and role on each request.
 
 Staff accounts for the demonstration will be created through a controlled seed/setup process rather than a public registration page.
 
