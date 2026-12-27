@@ -1,0 +1,39 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam ArrowColor #44627A
+skinparam usecaseBackgroundColor #E4F3F3
+skinparam usecaseBorderColor #216374
+skinparam nodesep 26
+skinparam ranksep 48
+title Staff access and inventory
+actor "Staff member" as S
+actor "Receptionist" as R
+actor "Hotel Manager" as M
+actor "Housekeeping Staff" as H
+rectangle "Hotel Reservation System" {
+  usecase "UC-AU-01\nSign in" as AU01
+  usecase "UC-AU-02\nAuthorize staff action" as AU02
+  usecase "UC-AU-03\nSign out" as AU03
+  usecase "UC-RM-01\nManage room types" as RM01
+  usecase "UC-RM-02\nManage physical rooms" as RM02
+  usecase "UC-RM-03\nSet nightly rate" as RM03
+  usecase "UC-RM-04\nView room information" as RM04
+}
+S -- AU01
+S -- AU02
+S -- AU03
+M -- RM01
+M -- RM02
+M -- RM03
+S -- RM04
+S <|-- R
+S <|-- M
+S <|-- H
+RM01 ..> AU02 : <<include>>
+RM02 ..> AU02 : <<include>>
+RM03 ..> AU02 : <<include>>
+RM04 ..> AU02 : <<include>>
+AU03 ..> AU02 : <<include>>
+@enduml
