@@ -1,0 +1,62 @@
+@startuml
+title Hotel Reservation System - Domain Relationships
+skinparam classAttributeIconSize 0
+hide empty members
+
+abstract class StaffUser
+class Receptionist
+class HotelManager
+class HousekeepingStaff
+class StaffSession
+class AuditEvent
+
+class Guest
+class Reservation
+class RoomType
+class Room
+class Stay
+class RoomStatusHistory
+class Folio
+class FolioCharge
+class Invoice
+class PaymentTransaction
+
+StaffUser <|-- Receptionist
+StaffUser <|-- HotelManager
+StaffUser <|-- HousekeepingStaff
+StaffUser "1" -- "0..*" StaffSession
+StaffUser "0..1" -- "0..*" AuditEvent : attributed to
+
+Guest "1" -- "0..*" Reservation
+RoomType "1" -- "0..*" Reservation : booked type
+RoomType "1" -- "0..*" Room : contains
+Reservation "1" -- "0..1" Stay
+Room "1" -- "0..*" Stay : assigned at arrival
+Receptionist "1" -- "0..*" Stay : verifies
+
+Room "1" -- "1..*" RoomStatusHistory
+StaffUser "0..1" -- "0..*" RoomStatusHistory : records
+
+Stay "1" -- "0..1" Folio
+Folio "1" *-- "1..*" FolioCharge
+Folio "1" -- "0..*" Invoice
+Reservation "1" -- "0..*" PaymentTransaction
+PaymentTransaction "0..1" -- "0..*" PaymentTransaction : original
+
+note bottom of Stay
+  A booking selects a room type, not a room.
+  Stay records the verified physical assignment.
+  At most one active stay per room.
+end note
+
+note bottom of PaymentTransaction
+  Booking payments can precede a Stay.
+  Refunds and reversals refer to an original debit.
+end note
+
+legend bottom
+  Relationship overview; attributes are defined in detail views.
+  Staff, room history and billing links follow the correction proposal
+  and require confirmation from their respective owners.
+endlegend
+@enduml

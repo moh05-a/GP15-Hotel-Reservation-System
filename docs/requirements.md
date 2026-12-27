@@ -36,7 +36,8 @@ This document states the functional and non-functional requirements for the Hote
 | **Receptionist** | After staff login, manage guest records/history and reservations; verify presented ID manually at check-in; assign rooms and handle check-in/out and billing. |
 | **Hotel Manager** | After staff login, manage rooms/types/rates and view operational dashboard data. |
 | **Housekeeping Staff** | After staff login, view and update permitted room readiness/cleaning status. |
-| **Simulated Payment Gateway** | Supplies simulated payment/refund outcomes inside the project; no external bank interaction. |
+
+Simulated payments and refunds are processed internally by the Backend API. Time-triggered operations handle hold expiry and NoShow deadlines.
 
 **Important distinction:** A **Guest** is a persistent hotel data record, not necessarily a login account. A guest may have several reservations under one internal `guest_id`, but a booking reference + code grants online access to **one reservation**, not all stays linked to that guest. Authorized staff can see guest history.
 
@@ -46,7 +47,7 @@ This document states the functional and non-functional requirements for the Hote
 2. A guest books a **room type**, not a particular room number. A physical room is assigned only at check-in.
 3. Each room type has a maximum guest count and a nightly rate. Availability is based on room-type inventory across **every night** of the stay.
 4. The check-in date is inclusive and check-out date exclusive. For example, November 20–23 and November 23–25 do not overlap.
-5. Confirmed reservations and unexpired **Pending** holds consume room-type inventory per booked night. After the guest proceeds to payment, an atomic capacity check creates one Pending hold with `expires_at = server_time + 5 minutes`. Expired or explicitly cancelled holds release capacity; refreshing or retrying payment must not extend the deadline.
+5. Confirmed and CheckedIn reservations, counted once each, and unexpired Pending holds consume room-type inventory per booked night. Proceeding to payment creates an atomic Pending hold with expires_at = created_at + 5 minutes. Expired or explicitly cancelled holds release capacity. Refreshing or retrying payment must never extend the original deadline.
 6. Guests do **not** register or log in. Only after successful simulated payment and atomic confirmation of an unexpired hold does the system issue a unique booking reference and independent, unpredictable secret access code. The code is shown once, stored only as a secure hash, and required with the reference for later access to that one booking.
 7. **Successful simulated payment is required** to confirm a booking and issue booking credentials. Failed payment attempts can be retried within the original five-minute hold. Payment successes that cannot be committed must be reversed or recorded for reconciliation. No real payments or card data are used; Increment 5 provides basic simulation and Increment 8 expands billing/refunds.
 8. Staff authenticate using their accounts and roles. Guest booking credentials cannot be used to access staff functions, guest profiles, or full booking history.
@@ -85,7 +86,7 @@ Each requirement has a stable ID, a testable statement, and an example acceptanc
 |---|---|---|
 | **FR-AV-01** | The system shall let guests search room types using check-in/check-out dates, guest count, and an optional room-type filter. | Valid searches return results; invalid dates and nonpositive guest counts are rejected. |
 | **FR-AV-02** | The system shall display only room types whose guest capacity and remaining inventory cover the **entire** requested stay. | Sold-out or undersized types are excluded, including a type unavailable on just one requested night. |
-| **FR-AV-03** | The system shall calculate room-type availability using overlapping Confirmed reservations, **unexpired five-minute Pending holds**, and applicable room-unavailability rules, consistently with the check-out-exclusive convention. | Active holds reduce inventory across every requested night; expired/cancelled holds do not, even when background cleanup is delayed. |
+| **FR-AV-03** | The system shall calculate room-type availability using overlapping Confirmed and CheckedIn reservations counted once each, unexpired five-minute Pending holds, and applicable room-unavailability rules, consistently with the check-out-exclusive convention. | Active holds and occupied nights reduce inventory exactly once; expired and cancelled holds do not, even when background cleanup is delayed. |
 
 ### 5.4 Guest Records and History — v0.4.0 (Yousef Taha)
 
@@ -102,7 +103,7 @@ Each requirement has a stable ID, a testable statement, and an example acceptanc
 |---|---|---|
 | **FR-RS-01** | The system shall allow account-free guests and authorized receptionists to enter guest details, dates, room type and guest count; proceeding to payment creates an **atomic five-minute Pending reservation hold** when capacity exists, without assigning a physical room. | Valid details create exactly one Pending hold linked to a guest record, reducing nightly availability; duplicate Next requests do not create extra holds. |
 | **FR-RS-02** | The system shall confirm an unexpired Pending reservation **only after successful simulated payment and database commit**, then issue a unique booking reference and separate unpredictable secret access code. | A failed payment permits retry in the original five minutes; successful payment confirms once; the secret is shown once and stored only as a secure hash; no code is issued to an expired or unconfirmed booking. |
-| **FR-RS-03** | The system shall protect Pending hold creation and Pending-to-Confirmed conversion with concurrency-safe database operations, counting active holds and Confirmed reservations on every booked night to prevent overbooking. | Two simultaneous guests cannot both hold the final room-type unit; expiry/cancellation release capacity; late payment cannot confirm an expired hold. |
+| **FR-RS-03** | The system shall protect Pending hold creation and Pending-to-Confirmed conversion with concurrency-safe database operations, counting unexpired holds and overlapping Confirmed and CheckedIn reservations once per booked night to prevent overbooking. | Two simultaneous guests cannot both hold the final room-type unit; expiry and cancellation release capacity; late payment cannot confirm an expired hold; check-in does not double-count inventory. |
 
 ### 5.6 Reservation Viewing, Modification, and Cancellation — v0.6.0 (Yousef Taha)
 
@@ -212,3 +213,42 @@ The **account-free model and booking policies** are working design decisions app
 - **Zein A. Sunoqrot** owns housekeeping and dashboard requirements (Increments 9–10).
 - The requirements file is maintained collaboratively with one agreed version; change its IDs only when absolutely necessary and update the incremental plan, diagrams, implementation tests, and traceability matrix together.
 - A requirement is ready to implement once its business rules, acceptance checks, and relevant diagrams are reviewed. No completed work or tests are claimed by this draft alone.
+
+
+## 11. Booking Use Case Descriptions
+
+The following use cases describe booking creation and deadline handling.
+They complement the existing guest records and booking management diagrams.
+
+Design source: `uml/use_case_booking.puml`.
+
+| Use Case ID | Name | Actors | Preconditions and Main Flow | Alternative Flow and Outcome |
+|---|---|---|---|---|
+| UC-AV-01 | Search Availability | Guest, Receptionist | Enter valid dates and guest count. The system checks capacity for every requested night. | Invalid input is rejected; unavailable room types are excluded. |
+| UC-RS-01 | Hold a Room Type | Guest, Receptionist | Enter valid booking details and proceed to payment. The system atomically creates a five-minute Pending hold when inventory exists. | Insufficient capacity prevents hold creation; duplicate requests reuse the existing hold. |
+| UC-RS-02 | Pay and Confirm Booking | Guest, Receptionist | An authorized, unexpired Pending hold exists. Simulated payment succeeds and the system commits confirmation before issuing booking credentials. | Failed payment allows retries until the original deadline. Late payments or failed confirmation commits cannot confirm the booking and require reversal or reconciliation. |
+| UC-RS-03 | Release Unpaid Hold | Guest, Receptionist | An authorized user explicitly cancels an unpaid Pending hold. The system marks it Cancelled and releases inventory. | An expired or already-confirmed hold cannot be cancelled through the unpaid-hold workflow. |
+| UC-RS-07 | Apply Booking Deadlines | Time Trigger | The system checks reservation deadlines using server time. | Unpaid holds expire after five minutes. Eligible Confirmed bookings become NoShow at noon the following day, without refund. Remaining inventory is released. |
+
+### Requirement Coverage
+
+- UC-AV-01: FR-AV-01, FR-AV-02, FR-AV-03.
+- UC-RS-01: FR-RS-01, FR-RS-03.
+- UC-RS-02: FR-RS-02, FR-RS-03.
+- UC-RS-03: FR-RS-03, FR-RS-06.
+- UC-RS-07: FR-RS-03 and the deadline policies defined in Section 4.
+
+### Existing Use Case Designs
+
+- Guest records and history: `uml/use_case_guest.puml`.
+- Booking viewing, modification and cancellation:
+  `uml/use_case_booking_management.puml`.
+
+### Cross-Increment Coordination
+
+The final use case IDs and descriptions for staff access,
+room management, check-in/check-out, billing, housekeeping
+and dashboard operations must be confirmed by their respective owners.
+
+Performance measurement conditions remain proposed until
+the team agrees on the dataset, concurrency and test environment.

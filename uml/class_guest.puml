@@ -1,29 +1,61 @@
-@startuml guest_class
-title Increment 4 - Guest Records and History - Class Diagram
+@startuml
+title Increments 4-6 - Guest Records and Reservations - Class Diagram
 skinparam classAttributeIconSize 0
+hide empty members
 
 class Guest {
   +guestId: UUID
   +fullName: String
-  +phone: String
-  +email: String
+  +phone: String?
+  +email: String?
   --
   +updateContactInfo()
 }
 
 class Reservation {
   +reservationId: UUID
-  +bookingReference: String
   +checkInDate: Date
   +checkOutDate: Date
+  +guestCount: Integer
+  +bookingContact: String
   +status: ReservationStatus
+  +createdAt: DateTime
+  +expiresAt: DateTime
+  +holdOwnerHash: String
+  +requestId: UUID
+  +bookingReference: String?
+  +codeHash: String?
+  +nightlyRateSnapshot: Decimal?
+  +priceSnapshot: Decimal?
+  +version: Integer
 }
 
 class Stay {
   +stayId: UUID
+  +identityVerified: Boolean
   +checkedInAt: DateTime
-  +checkedOutAt: DateTime
+  +checkedOutAt: DateTime?
+  +status: StayStatus
 }
+
+enum ReservationStatus {
+  Pending
+  Confirmed
+  CheckedIn
+  CheckedOut
+  Cancelled
+  Expired
+  NoShow
+}
+
+enum StayStatus {
+  CheckedIn
+  CheckedOut
+}
+
+class RoomType <<ref>>
+class Room <<ref>>
+class Receptionist <<ref>>
 
 class GuestManagementService <<service>> {
   +createGuest()
@@ -36,7 +68,14 @@ class GuestManagementService <<service>> {
 }
 
 Guest "1" -- "0..*" Reservation : associated with
+RoomType "1" -- "0..*" Reservation : booked type
+RoomType "1" -- "0..*" Room : contains
 Reservation "1" -- "0..1" Stay : results in
+Room "1" -- "0..*" Stay : assigned at check-in
+Receptionist "1" -- "0..*" Stay : verifies
+
+Reservation ..> ReservationStatus
+Stay ..> StayStatus
 
 GuestManagementService ..> Guest : manages
 GuestManagementService ..> Reservation : links and reads
@@ -44,8 +83,23 @@ GuestManagementService ..> Stay : reads history
 
 note right of Guest
   Guest record != login account.
-  Contact fields and nullability
-  will be decided in detailed design.
+  Required contact fields remain
+  subject to team review.
+end note
+
+note right of Reservation
+  expiresAt = createdAt + 5 minutes.
+  Failed payment does not extend expiry.
+  Reference, code hash and price snapshots
+  are set on committed confirmation.
+  A reservation has no physical room.
+end note
+
+note bottom of Stay
+  Room must match the booked type.
+  Identity must be verified at check-in.
+  At most one active stay per room.
+  checkedOutAt is absent until checkout.
 end note
 
 note bottom of GuestManagementService

@@ -1,0 +1,43 @@
+@startuml
+title Hotel Reservation System - Booking Creation
+left to right direction
+skinparam packageStyle rectangle
+
+actor Guest as G
+actor Receptionist as R
+actor "Time Trigger" as T
+
+rectangle "Hotel Reservation System" {
+    usecase "UC-AV-01\nSearch Availability" as AV01
+    usecase "UC-RS-01\nHold a Room Type" as RS01
+    usecase "UC-RS-02\nPay and Confirm Booking" as RS02
+    usecase "UC-RS-03\nRelease Unpaid Hold" as RS03
+    usecase "UC-RS-07\nApply Booking Deadlines" as RS07
+}
+
+G -- AV01
+R -- AV01
+
+G -- RS01
+R -- RS01
+
+G -- RS02
+R -- RS02
+
+G -- RS03
+R -- RS03
+
+T -- RS07
+
+note bottom of RS02
+  Failed payment allows retries
+  within the original five-minute hold.
+  Confirmation requires successful
+  simulated payment and database commit.
+end note
+
+note bottom of RS07
+  Expire unpaid holds after five minutes.
+  Apply NoShow at noon on the next day.
+end note
+@enduml

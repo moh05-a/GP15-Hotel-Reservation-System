@@ -12,13 +12,14 @@ Guests can search for and reserve a **room type** online without creating an acc
 - **Receptionist:** Searches and maintains guest records, manages reservations, checks a guest's identification at arrival, assigns a physical room, completes check-in/check-out, and handles billing.
 - **Hotel Manager:** Manages room types, physical rooms, nightly rates, and views operational reports.
 - **Housekeeping Staff:** Views and updates authorized room cleaning/operational statuses.
-- **Simulated Payment Gateway:** Represents payment and refund outcomes within the application; it is not connected to real financial services.
+
+Simulated payments and refunds are processed internally by the Backend API, without external financial services. Time-triggered operations handle reservation expiry and NoShow deadlines.
 
 ## 3. Main Functionalities
 
 - Manage room types, physical rooms, guest capacities, and nightly rates.
 - Search available room types using stay dates, number of guests, and an optional room-type filter.
-- Prevent overbooking by atomically checking inventory across overlapping Confirmed bookings and unexpired Pending holds.
+- Prevent overbooking by atomically checking inventory across overlapping Confirmed and CheckedIn bookings, counted once each, and unexpired Pending holds.
 - Create five-minute **Pending** room-type holds when guests proceed to payment, and confirm them only after successful simulated payment and a protected database commit; physical room assignment occurs at check-in.
 - Issue a unique booking reference and separate unpredictable secret access code **only after successful simulated payment and confirmed booking**. Show the secret once; it grants access only to that booking.
 - Allow guests to view, modify, or cancel their own bookings after providing both booking credentials; allow authorized receptionists to manage bookings through their staff accounts.
@@ -42,7 +43,7 @@ Guests can search for and reserve a **room type** online without creating an acc
 - Nightly prices are per room type and snapshotted at confirmation; currency is **JOD**; tax is a configurable percentage. Standard hotel check-in is **14:00** and check-out is **12:00** local time.
 - A Confirmed booking may be cancelled before scheduled check-in: **at least 24 hours before = 100% simulated refund**; less than 24 hours before = no refund. Eligible date changes need at least 24 hours, sufficient inventory and payment/refund of price differences.
 - A Confirmed booking becomes `NoShow` if check-in has not occurred by **12:00 noon on the next day**, with no refund and no late-arrival exception. An unpaid Pending hold becomes `Expired` after its five-minute deadline.
-- A **Pending hold** consumes room-type inventory for each night for **five minutes**. Creating the hold and confirming it are concurrency-safe. Success requires simulated payment; failure/expiry releases the hold.
+- A **Pending hold** consumes room-type inventory for each booked night for **five minutes**. Creating and confirming a hold are concurrency-safe. Failed payment attempts do not reset or extend the original deadline. Explicit cancellation or expiry releases held inventory. Booking confirmation requires successful simulated payment and a committed database transaction.
 - The intended date convention is **check-in inclusive, check-out exclusive**; the same rule is used by availability and booking logic.
 - No real email/SMS notifications, bank/card transactions, or live hotel-platform integrations are required.
 
