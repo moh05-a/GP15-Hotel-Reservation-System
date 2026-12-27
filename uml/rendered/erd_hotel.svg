@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1456.0 531.0" width="1456.0" height="531.0" font-family="Arial, Liberation Sans, sans-serif"><rect width="100%" height="100%" fill="white"/>
+<rect x="20.0" y="12.0" width="1410.0" height="40.0" fill="none" stroke="none" stroke-width="0.8"/>
+<text x="28.0" y="40.05" text-anchor="start" font-size="23" font-weight="700" fill="#193F59">01   /   Staff accounts, sessions and audit</text>
+<rect x="20.0" y="52.0" width="1410.0" height="25.0" fill="none" stroke="none" stroke-width="0.8"/>
+<text x="28.0" y="69.4" text-anchor="start" font-size="14" font-weight="400" fill="#193F59">PK  primary key       FK  foreign key       UQ  unique       ?  nullable       | |  one       ○ |  zero or one       ○ &lt;  zero or many       | &lt;  one or more</text>
+<rect x="28.0" y="140.0" width="390.0" height="198.0" fill="#FFFFFF" stroke="#337284" stroke-width="0.8"/>
+<rect x="28.0" y="140.0" width="390.0" height="36.0" fill="#15566B" stroke="none" stroke-width="0.8"/>
+<text x="223.0" y="163.25" text-anchor="middle" font-size="15" font-weight="700" fill="#FFFFFF">STAFF_SESSION</text>
+<rect x="28.0" y="176.0" width="135.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="36.0" y="194.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">UUID</text>
+<rect x="163.0" y="176.0" width="180.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="171.0" y="194.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">session_id</text>
+<rect x="343.0" y="176.0" width="75.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="380.5" y="194.05" text-anchor="middle" font-size="13" font-weight="400" fill="#3B5A6A">PK</text>
+<rect x="28.0" y="203.0" width="135.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="36.0" y="221.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">UUID</text>
+<rect x="163.0" y="203.0" width="180.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="171.0" y="221.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">staff_id</text>
+<rect x="343.0" y="203.0" width="75.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="380.5" y="221.05" text-anchor="middle" font-size="13" font-weight="400" fill="#3B5A6A">FK</text>
+<rect x="28.0" y="230.0" width="135.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="36.0" y="248.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">TEXT</text>
+<rect x="163.0" y="230.0" width="180.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="171.0" y="248.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">token_hash</text>
+<rect x="343.0" y="230.0" width="75.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="380.5" y="248.05" text-anchor="middle" font-size="13" font-weight="400" fill="#3B5A6A">UQ</text>
+<rect x="28.0" y="257.0" width="135.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="36.0" y="275.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">TIMESTAMP</text>
+<rect x="163.0" y="257.0" width="180.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="171.0" y="275.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">created_at</text>
+<rect x="343.0" y="257.0" width="75.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<rect x="28.0" y="284.0" width="135.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="36.0" y="302.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">TIMESTAMP</text>
+<rect x="163.0" y="284.0" width="180.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="171.0" y="302.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">expires_at</text>
+<rect x="343.0" y="284.0" width="75.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<rect x="28.0" y="311.0" width="135.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="36.0" y="329.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">TIMESTAMP</text>
+<rect x="163.0" y="311.0" width="180.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="171.0" y="329.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">revoked_at</text>
+<rect x="343.0" y="311.0" width="75.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="380.5" y="329.05" text-anchor="middle" font-size="13" font-weight="400" fill="#3B5A6A">?</text>
+<rect x="533.0" y="140.0" width="390.0" height="198.0" fill="#FFFFFF" stroke="#337284" stroke-width="0.8"/>
+<rect x="533.0" y="140.0" width="390.0" height="36.0" fill="#15566B" stroke="none" stroke-width="0.8"/>
+<text x="728.0" y="163.25" text-anchor="middle" font-size="15" font-weight="700" fill="#FFFFFF">STAFF_USER</text>
+<rect x="533.0" y="176.0" width="135.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="541.0" y="194.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">UUID</text>
+<rect x="668.0" y="176.0" width="180.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="676.0" y="194.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">staff_id</text>
+<rect x="848.0" y="176.0" width="75.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="885.5" y="194.05" text-anchor="middle" font-size="13" font-weight="400" fill="#3B5A6A">PK</text>
+<rect x="533.0" y="203.0" width="135.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="541.0" y="221.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">TEXT</text>
+<rect x="668.0" y="203.0" width="180.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="676.0" y="221.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">username</text>
+<rect x="848.0" y="203.0" width="75.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="885.5" y="221.05" text-anchor="middle" font-size="13" font-weight="400" fill="#3B5A6A">UQ</text>
+<rect x="533.0" y="230.0" width="135.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="541.0" y="248.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">TEXT</text>
+<rect x="668.0" y="230.0" width="180.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="676.0" y="248.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">password_hash</text>
+<rect x="848.0" y="230.0" width="75.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<rect x="533.0" y="257.0" width="135.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="541.0" y="275.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">VARCHAR(32)</text>
+<rect x="668.0" y="257.0" width="180.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="676.0" y="275.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">role</text>
+<rect x="848.0" y="257.0" width="75.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<rect x="533.0" y="284.0" width="135.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="541.0" y="302.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">BOOLEAN</text>
+<rect x="668.0" y="284.0" width="180.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="676.0" y="302.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">is_active</text>
+<rect x="848.0" y="284.0" width="75.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<rect x="533.0" y="311.0" width="135.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="541.0" y="329.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">TIMESTAMP</text>
+<rect x="668.0" y="311.0" width="180.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="676.0" y="329.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">created_at</text>
+<rect x="848.0" y="311.0" width="75.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<rect x="1038.0" y="105.0" width="390.0" height="279.0" fill="#FFFFFF" stroke="#337284" stroke-width="0.8"/>
+<rect x="1038.0" y="105.0" width="390.0" height="36.0" fill="#15566B" stroke="none" stroke-width="0.8"/>
+<text x="1233.0" y="128.25" text-anchor="middle" font-size="15" font-weight="700" fill="#FFFFFF">AUDIT_EVENT</text>
+<rect x="1038.0" y="141.0" width="135.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1046.0" y="159.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">UUID</text>
+<rect x="1173.0" y="141.0" width="180.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1181.0" y="159.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">event_id</text>
+<rect x="1353.0" y="141.0" width="75.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1390.5" y="159.05" text-anchor="middle" font-size="13" font-weight="400" fill="#3B5A6A">PK</text>
+<rect x="1038.0" y="168.0" width="135.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1046.0" y="186.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">UUID</text>
+<rect x="1173.0" y="168.0" width="180.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1181.0" y="186.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">staff_id</text>
+<rect x="1353.0" y="168.0" width="75.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1390.5" y="186.05" text-anchor="middle" font-size="13" font-weight="400" fill="#3B5A6A">FK ?</text>
+<rect x="1038.0" y="195.0" width="135.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1046.0" y="213.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">VARCHAR(32)</text>
+<rect x="1173.0" y="195.0" width="180.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1181.0" y="213.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">actor_type</text>
+<rect x="1353.0" y="195.0" width="75.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<rect x="1038.0" y="222.0" width="135.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1046.0" y="240.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">TEXT</text>
+<rect x="1173.0" y="222.0" width="180.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1181.0" y="240.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">action</text>
+<rect x="1353.0" y="222.0" width="75.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<rect x="1038.0" y="249.0" width="135.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1046.0" y="267.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">TEXT</text>
+<rect x="1173.0" y="249.0" width="180.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1181.0" y="267.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">target_type</text>
+<rect x="1353.0" y="249.0" width="75.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<rect x="1038.0" y="276.0" width="135.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1046.0" y="294.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">UUID</text>
+<rect x="1173.0" y="276.0" width="180.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1181.0" y="294.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">target_id</text>
+<rect x="1353.0" y="276.0" width="75.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<rect x="1038.0" y="303.0" width="135.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1046.0" y="321.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">TIMESTAMP</text>
+<rect x="1173.0" y="303.0" width="180.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1181.0" y="321.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">occurred_at</text>
+<rect x="1353.0" y="303.0" width="75.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<rect x="1038.0" y="330.0" width="135.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1046.0" y="348.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">UUID</text>
+<rect x="1173.0" y="330.0" width="180.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1181.0" y="348.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">request_id</text>
+<rect x="1353.0" y="330.0" width="75.0" height="27.0" fill="#FAFCFD" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1390.5" y="348.05" text-anchor="middle" font-size="13" font-weight="400" fill="#3B5A6A">?</text>
+<rect x="1038.0" y="357.0" width="135.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1046.0" y="375.05" text-anchor="start" font-size="13" font-weight="400" fill="#3B5A6A">TEXT</text>
+<rect x="1173.0" y="357.0" width="180.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<text x="1181.0" y="375.05" text-anchor="start" font-size="13" font-weight="700" fill="#14475A">outcome</text>
+<rect x="1353.0" y="357.0" width="75.0" height="27.0" fill="#ECF5F6" stroke="#CFDFE3" stroke-width="0.8"/>
+<rect x="28.0" y="449.0" width="1400.0" height="30.0" fill="#E8F3F3" stroke="none" stroke-width="0.8"/>
+<text x="36.0" y="468.9" text-anchor="start" font-size="14" font-weight="400" fill="#193F59">STAFF_USER.role selects Receptionist, HotelManager or HousekeepingStaff. The three roles share one table.</text>
+<rect x="28.0" y="479.0" width="1400.0" height="30.0" fill="#E8F3F3" stroke="none" stroke-width="0.8"/>
+<text x="36.0" y="498.9" text-anchor="start" font-size="14" font-weight="400" fill="#193F59">Audit events retain the actor category and affected record. staff_id is required only for STAFF. No guest login or session row is created.</text>
+<g stroke="#215E72" stroke-width="1.8" fill="none"><polyline points="418.0,239.0 533.0,239.0"/>
+<g transform="translate(418.0 239.0) rotate(0)">
+<path d="M0 -8 L14 0 L0 8"/>
+<circle cx="22" cy="0" r="5" fill="white"/>
+</g>
+<g transform="translate(533.0 239.0) rotate(180)">
+<path d="M10 -8 V8"/>
+<path d="M19 -8 V8"/>
+</g>
+</g>
+<g stroke="#215E72" stroke-width="1.8" fill="none"><polyline points="923.0,239.0 1038.0,239.0"/>
+<g transform="translate(923.0 239.0) rotate(0)">
+<path d="M10 -8 V8"/>
+<circle cx="22" cy="0" r="5" fill="white"/>
+</g>
+<g transform="translate(1038.0 239.0) rotate(180)">
+<path d="M0 -8 L14 0 L0 8"/>
+<circle cx="22" cy="0" r="5" fill="white"/>
+</g>
+</g>
+</svg>
