@@ -1,0 +1,33 @@
+# Phase 2 · Test results
+
+**Environment.** Linux, Python 3.12.16, FastAPI 0.141.1, SQLAlchemy 2.1.10, SQLite, pytest 9.2.0, Node 24 and Vite 6.4.6. Each checkpoint used separate temporary storage, explicit demo initialization, npm ci and npm run build. The tests inject the clock through make_app and use FastAPI TestClient. Synthetic records only. The HTTPX adapter emitted one Starlette deprecation warning per suite. No assertion was skipped.
+
+| Candidate | New tests included in this step | Cumulative result |
+|---|---|---|
+| v0.1.0 | 6 | 6 passed in 1.26 s, one adapter warning. Vite production build passed. |
+
+## Commands and observations
+
+Run `python -m pytest -p no:cacheprovider -v --tb=short` at the root. For individual tests, append the indicated path and optionally `::test_name`. Each Pass means that the listed observations matched the executed assertions. Parameterized tests share one description.
+
+### v0.1.0 · Staff access and application setup
+
+FR-AU-01–03 · NFR-03, 06 · `python -m pytest -q tests/test_auth.py`
+
+| Test | Classification | Expected and observed | Result |
+|---|---|---|---|
+| `test_auth` | API / data integration | Each active role gets the matching subclass. Verify hashed tokens and revocation. | Pass |
+| `test_forgery_and_expiry` | API / data integration | Reject incorrect CSRF, cross-site writes and expired sessions. | Pass |
+| `test_inactive_and_throttle` | API / data integration | Deny inactive users and throttle the sixth failed attempt. Restore after the window. | Pass |
+| `test_cookies_and_sanitized_validation` | API / data integration | Check HttpOnly, SameSite and redacted validation errors. | Pass |
+### Student verification — v0.1.0
+
+- Reviewer: Anas Alseddah
+- Environment: Windows, Python 3.12.10, Node.js 26.15.1
+- Automated tests: 6 passed, 1 warning in 1.63s
+- Vite production build: Passed in 2.02s
+- Database initialization: Passed
+- Manual browser tests: Passed
+- Staff login, logout and role identification: Passed
+- Invalid credentials rejection: Passed
+- Peer review: Pending
