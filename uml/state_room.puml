@@ -30,7 +30,7 @@ state "Room" as Room {
 
 note bottom of Room
   Manual changes: Housekeeping Staff only, on an active room.
-  Cleaning changes need an InService, free room.
+  Proposed: cleaning changes need an InService, free room.
   Check-out sets Dirty automatically (SYSTEM).
   A room can be Clean and OutOfOrder together.
   Occupied is not a room status. It comes from a CheckedIn stay.

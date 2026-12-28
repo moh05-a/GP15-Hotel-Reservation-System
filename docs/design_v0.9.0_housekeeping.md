@@ -44,6 +44,7 @@ The earlier version named *Supervisor* and *Maintenance* as actors. They are not
 | Operation | `OutOfOrder` → `InService` | Housekeeping Staff | Also resets cleaning to `Dirty`, so the normal cycle runs before reuse |
 
 - Everything else is rejected with `400 Bad Request` and changes nothing, for example `Dirty` → `Inspected`, or blocking a room without a reason.
+- **Proposed:** the room must be free for these manual changes, and a cleared block resets cleaning to `Dirty`. Mohammad and Anas need to confirm both.
 - An expected end date is information only. It never returns a room to service automatically.
 - Check-in does not change either status field. It creates a stay, and occupancy follows from that stay.
 
@@ -119,6 +120,7 @@ After the third event the room is `Clean` and `OutOfOrder` at the same time, and
 | Inspection authority | Which approved role may record `Inspected` | All |
 | Readiness | Whether `Clean` is enough for assignment, and any exceptions | Mohammad |
 | Future blocks | Whether an `OutOfOrder` period reduces future room-type inventory, and what happens to existing `Confirmed` reservations. Nothing is cancelled or reassigned automatically | Anas, Mohammad |
+| Occupied rooms | Whether cleaning can be recorded, or a block started, during a stay. Proposed: no | Mohammad |
 | New rooms | Starting condition. Proposed: `Dirty` and `InService` | Anas |
 | Error codes | One shared code for prohibited transitions. This design keeps `400` from the first version | Anas |
 
