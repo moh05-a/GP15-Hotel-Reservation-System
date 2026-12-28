@@ -15,7 +15,16 @@ Project Overview:
 The Hotel Reservation System is a web application designed to manage room availability, reservations, guest records, check-in/check-out, billing, simulated payments, and hotel operations.
 
 Technology Stack:
-To be determined.
+- Frontend: React and Vite
+- Backend: Python and FastAPI
+- Database: SQLite with SQLAlchemy
+- Testing: pytest
+
+Current Implementation:
+v0.1.0 — Application foundation, staff authentication,
+session management and role-based access.
+
+Setup instructions: [docs/setup.md](docs/setup.md)
 
 Architecture and Diagrams:
 Architecture and UML diagrams will be added during the design phase.
