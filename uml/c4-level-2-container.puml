@@ -4,45 +4,23 @@
 
 title C4 Level 2 - Container Diagram: Hotel Reservation System
 
-' ========================================
-' PEOPLE
-' ========================================
-
-Person(guest, "Guest", "Searches for rooms and manages reservations.")
-Person(receptionist, "Receptionist", "Manages guest records, bookings, check-in, and check-out.")
-Person(manager, "Hotel Manager", "Manages hotel operations, room rates, and reports.")
-Person(housekeeping, "Housekeeping Staff", "Updates room cleaning and availability status.")
-
-' ========================================
-' SYSTEM BOUNDARY
-' ========================================
+Person(guest, "Guest", "Searches rooms and manages one booking.")
+Person(receptionist, "Receptionist", "Manages guests, bookings, stays and billing.")
+Person(manager, "Hotel Manager", "Manages rooms and rates, and views reports.")
+Person(housekeeping, "Housekeeping Staff", "Updates room status.")
 
 System_Boundary(hotel, "Hotel Reservation System") {
-    Container(web, "Web Frontend", "React + Vite", "Provides guest and staff interfaces for room search, reservations, booking management, check-in/out, billing, and operations.")
-    Container(api, "Backend API", "Python + FastAPI", "Handles authentication, authorization, room availability, reservations, guest records, check-in/out, billing, tax calculation, room operations, and payment integration.")
-    ContainerDb(db, "Application Database", "SQLite / PostgreSQL + SQLAlchemy", "Stores users, guests, rooms, room types, rates, reservations, payments, billing records, room statuses, and notification logs.")
+    Container(web, "Web Frontend", "React + Vite", "Guest booking pages and staff workspaces.")
+    Container(api, "Backend API", "Python + FastAPI + SQLAlchemy", "Enforces roles and hotel rules, coordinates transactions, applies booking deadlines and simulates payments in process.")
+    ContainerDb(db, "Application Database", "SQLite or PostgreSQL (undecided)", "Staff, sessions, rooms, guests, reservations, stays, billing, room history and audit records.")
 }
-
-' ========================================
-' EXTERNAL SYSTEM
-' ========================================
-
-System_Ext(payment, "Simulated Payment Gateway", "Simulates payment authorization and refunds. Does not process real card information.")
-
-' ========================================
-' RELATIONSHIPS
-' ========================================
 
 Rel(guest, web, "Uses", "HTTPS")
 Rel(receptionist, web, "Uses", "HTTPS")
 Rel(manager, web, "Uses", "HTTPS")
 Rel(housekeeping, web, "Uses", "HTTPS")
-
-Rel(web, api, "Sends requests and receives responses", "HTTPS / JSON REST API")
-Rel(api, db, "Reads and writes application data", "SQL via SQLAlchemy")
-
-Rel(api, payment, "Sends payment and refund requests", "HTTP / JSON")
-Rel(payment, api, "Returns transaction result", "HTTP / JSON")
+Rel(web, api, "Sends requests", "HTTPS / JSON REST API")
+Rel(api, db, "Reads and writes data", "SQL via SQLAlchemy")
 
 LAYOUT_WITH_LEGEND()
 

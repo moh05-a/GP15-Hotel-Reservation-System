@@ -4,37 +4,17 @@
 
 title C4 Level 1 - System Context Diagram: Hotel Reservation System
 
-' ========================================
-' PEOPLE
-' ========================================
+Person(guest, "Guest", "Searches rooms, books without an account and manages one booking.")
+Person(receptionist, "Receptionist", "Manages guest records, reservations, check-in, check-out and billing.")
+Person(manager, "Hotel Manager", "Manages room types, rooms and rates, and views reports.")
+Person(housekeeping, "Housekeeping Staff", "Updates room cleaning and operational status.")
 
-Person(guest, "Guest", "Searches for available rooms, creates reservations, makes payments, and manages bookings.")
-Person(receptionist, "Receptionist", "Manages guest records, reservations, check-in, check-out, and billing.")
-Person(manager, "Hotel Manager", "Manages room types, room rates, staff operations, and hotel performance.")
-Person(housekeeping, "Housekeeping Staff", "Updates room cleaning status and room operational availability.")
+System(hotel, "Hotel Reservation System", "Manages rooms, availability, guests, reservations, stays, billing and operations for one hotel. Simulates payments internally.")
 
-' ========================================
-' MAIN SOFTWARE SYSTEM
-' ========================================
-
-System(hotel, "Hotel Reservation System", "A web-based system for managing hotel rooms, availability, guests, reservations, check-in/out, billing, payments, and hotel operations.")
-
-' ========================================
-' EXTERNAL SYSTEM
-' ========================================
-
-System_Ext(payment, "Simulated Payment Gateway", "Simulates payment authorization and returns transaction results. No real card information is processed.")
-
-' ========================================
-' RELATIONSHIPS
-' ========================================
-
-Rel(guest, hotel, "Searches rooms, creates and manages reservations, and views booking details")
-Rel(receptionist, hotel, "Registers guests, manages reservations, check-in/out, and billing")
-Rel(manager, hotel, "Manages room information, rates, staff operations, and reports")
-Rel(housekeeping, hotel, "Updates cleaning status and room availability")
-Rel(hotel, payment, "Sends simulated payment and refund requests")
-Rel(payment, hotel, "Returns transaction success or failure")
+Rel(guest, hotel, "Searches rooms, books and manages one booking", "HTTPS")
+Rel(receptionist, hotel, "Manages guests, reservations, stays and billing", "HTTPS")
+Rel(manager, hotel, "Manages rooms and rates, views reports", "HTTPS")
+Rel(housekeeping, hotel, "Updates room status", "HTTPS")
 
 LAYOUT_WITH_LEGEND()
 
