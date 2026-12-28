@@ -1,135 +1,88 @@
-
 # Hotel Reservation System Architecture
 
-## 1. Architecture Overview
+## 1. Overview
 
-The Hotel Reservation System is a web-based application
-designed to manage the main operations of a single hotel.
+The Hotel Reservation System is a web application for one hotel. It covers room availability, guest records, reservations, check-in/check-out, billing, simulated payments, housekeeping and reporting.
 
-The system supports guests and hotel staff in managing
-room availability, guest records, reservations,
-check-in/check-out, billing, simulated payments,
-and room operational status.
+It follows a client-server approach with a separate frontend, backend and database. This is a Phase 1 design. Nothing described here has been implemented or deployed.
 
-The architecture follows a client-server approach,
-separating the frontend, backend, and database.
-
-## 2. Proposed Technology Stack
+## 2. Proposed technology stack
 
 | Layer | Technology | Responsibility |
 |---|---|---|
-| Frontend | React + Vite | User interface |
-| Backend | Python + FastAPI | Business logic and REST API |
-| ORM | SQLAlchemy | Database access |
-| Database | SQLite / PostgreSQL | Persistent storage |
-| Payment | Simulated Payment Gateway | Simulated transactions |
-| Diagrams | PlantUML | Architecture modeling |
+| Frontend | React + Vite | Guest and staff user interface |
+| Backend | Python + FastAPI | Business rules, REST API and internal payment simulation |
+| Data access | SQLAlchemy, inside the backend | Transactions and database access |
+| Database | SQLite **or** PostgreSQL | Persistent storage |
+| Diagrams | PlantUML and Draw.io | Design models |
 
-Note: The technology stack is provisional until
-confirmed by the project team.
+The stack is provisional. The team has not chosen the database yet.
 
-## 3. C4 Level 1 - System Context
+## 3. C4 Level 1 — System context
 
-Source: `uml/c4-level-1-context.puml`
+Source: [c4-level-1-context.puml](../uml/c4-level-1-context.puml) · [Diagram](../uml/rendered/HotelReservationSystem_Context.svg)
 
-The Level 1 diagram shows the Hotel Reservation System
-and its interactions with external users and systems.
+| Person | Uses the system to |
+|---|---|
+| Guest | Search rooms, book without an account and manage one booking |
+| Receptionist | Manage guest records, reservations, check-in, check-out and billing |
+| Hotel Manager | Manage room types, rooms and rates, and view reports |
+| Housekeeping Staff | Update room cleaning and operational status |
 
-### People
+There are no external systems. Payments are simulated inside the Backend API, and there is no bank, SMS or email integration.
 
-- Guest: Searches rooms and manages reservations.
-- Receptionist: Handles guest records, reservations,
-  check-in, check-out, and billing.
-- Hotel Manager: Oversees hotel operations and room rates.
-- Housekeeping Staff: Updates room cleaning status.
+## 4. C4 Level 2 — Containers
 
-### External System
+Source: [c4-level-2-container.puml](../uml/c4-level-2-container.puml) · [Diagram](../uml/rendered/HotelReservationSystem_Container.svg)
 
-- Simulated Payment Gateway: Processes simulated payment
-  and refund requests and returns transaction results.
+| Container | Technology | Responsibility |
+|---|---|---|
+| Web Frontend | React + Vite | Shows the guest and staff pages. It does not decide permissions, hold time or availability. |
+| Backend API | Python + FastAPI + SQLAlchemy | Checks roles and rules, coordinates transactions, applies booking deadlines and simulates payments. |
+| Application Database | SQLite or PostgreSQL | Stores staff, sessions, rooms, guests, reservations, stays, billing, room history and audit records. |
 
-The Hotel Reservation System is the central software
-system connecting these actors and the payment service.
+The browser calls the API with JSON over HTTPS. Only the API accesses the database.
 
-## 4. C4 Level 2 - Container Diagram
+## 5. C4 Level 3 — Backend components
 
-Source: `uml/c4-level-2-container.puml`
+Source: [c4-level-3-component.puml](../uml/c4-level-3-component.puml) · [Diagram](../uml/rendered/c4-level-3-component.svg)
 
-The Level 2 diagram describes the internal technical
-structure of the Hotel Reservation System.
+| Component | Responsibility | Requirements |
+|---|---|---|
+| Request Handlers | Validate input and call the services | All API requests |
+| AuthService | Staff login, sessions, role checks and logout | FR-AU-01–03 |
+| RoomManagementService | Room types, rooms, capacity and rates | FR-RM-01–05 |
+| AvailabilityService | Room-type capacity for every requested night | FR-AV-01–03 |
+| GuestManagementService | Guest records, verified links and history | FR-GS-01–04 |
+| BookingService | Holds, confirmation, expiry, NoShow, changes and cancellation | FR-RS-01–06 |
+| BookingAccessService | Issues and checks the credentials of one booking | FR-RS-02, FR-RS-04–06 |
+| FrontDeskService | Records the ID check, assigns rooms, checks guests in and out | FR-CI-01–04, FR-OP-03 |
+| BillingService | Folios, charges, tax and invoices | FR-BL-01–04 |
+| PaymentService | Simulated payments, refunds and reversals | FR-BL-05, FR-RS-02 |
+| HousekeepingService | Room status changes and history | FR-OP-01–03 |
+| DashboardService | Manager metrics | FR-OP-04 |
+| Persistence | SQLAlchemy transactions, records and audit | NFR-01, NFR-04 |
 
-### Web Frontend
+Every staff action first passes AuthService. Guest actions on an existing booking need its reference and secret code. The diagram shows the main calls only.
 
-Technology: React + Vite.
+Related models: [domain classes](../uml/class_domain.puml), [billing and front-desk classes](../uml/class_billing.puml), [staff ERD](../uml/erd_hotel.drawio), [room ERD](../uml/erd_rooms.drawio), [guest and stay ERD](../uml/erd_guest.drawio) and [billing ERD](../uml/erd_billing.drawio).
 
-Provides the interfaces used by guests and hotel staff.
-It sends HTTP requests to the backend API.
+## 6. Proposed deployment
 
-### Backend API
+Source: [deployment.puml](../uml/deployment.puml) · [Diagram](../uml/rendered/deployment.svg)
 
-Technology: Python + FastAPI.
+The proposal is one demonstration host. The browser reaches an HTTPS endpoint on port 443, which serves the frontend files and forwards API requests to FastAPI on loopback port 8000. The API then uses **one** of these options:
 
-Responsible for:
-- Authentication and authorization.
-- Room and rate management.
-- Room availability validation.
-- Guest and reservation management.
-- Check-in and check-out.
-- Billing and tax calculation.
-- Payment and refund integration.
-- Room operational status.
-- Notification logging.
+- **Option A, SQLite:** a local database file.
+- **Option B, PostgreSQL:** a database server on port 5432.
 
-### Application Database
+The host, ports and database need team agreement.
 
-Technology: SQLite / PostgreSQL with SQLAlchemy.
+## 7. Decisions and assumptions
 
-Stores:
-- User and guest records.
-- Rooms and room types.
-- Room rates.
-- Reservations.
-- Payment and billing records.
-- Room operational statuses.
-- Notification logs.
+- The system manages one hotel and uses JOD. Rates are nightly, per room type. Tax is configurable.
+- Frontend and backend are separate, so the backend can enforce every rule.
+- Payment simulation is a component inside the API, not an external gateway. This matches the [requirements](requirements.md) and keeps card data out of the system.
+- Check-in and check-out each commit as one transaction. A failure leaves no partial stay, folio or room update.
 
-### Simulated Payment Gateway
-
-An external system that simulates payment authorization
-and refunds. No real card information is processed.
-
-## 5. Communication Between Containers
-
-1. Users interact with the React frontend through HTTPS.
-2. The frontend communicates with the FastAPI backend
-   through REST API requests using JSON.
-3. The backend accesses persistent data through
-   SQLAlchemy.
-4. The backend sends simulated payment requests to
-   the external payment gateway.
-5. The payment gateway returns transaction results
-   to the backend.
-
-## 6. Architecture Assumptions
-
-- The system manages one hotel.
-- Payments are simulated.
-- No real card information is stored.
-- Notifications are logged in the application database.
-- Room prices are based on nightly room-type rates.
-- Tax is configurable.
-- The frontend does not directly access the database.
-
-## 7. Architecture Decisions
-
-The frontend and backend are separated to allow
-independent development and clear responsibilities.
-
-FastAPI provides the backend REST API.
-SQLAlchemy handles database operations.
-
-The database is responsible for persistent storage.
-
-The payment gateway is modeled as an external system
-because payment processing is simulated independently
-of the hotel's internal application.
+**Open:** database choice, the locking strategy that depends on it, hosting, and session settings. Billing decisions are listed in the [billing rules](billing_rules.md).

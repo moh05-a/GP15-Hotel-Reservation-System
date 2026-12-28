@@ -1,0 +1,45 @@
+@startuml c4-level-3-component
+
+!include <C4/C4_Component>
+
+title C4 Level 3 - Component Diagram: Backend API
+
+Container(web, "Web Frontend", "React + Vite", "Guest booking pages and staff workspaces")
+
+Container_Boundary(api, "Backend API (Python + FastAPI)") {
+    Component(routes, "Request Handlers", "FastAPI", "Validate input and dispatch guest and staff requests")
+    Component(auth, "AuthService", "Python", "Staff sessions and role checks\nFR-AU-01 to 03")
+    Component(room, "RoomManagementService", "Python", "Room types, rooms and rates\nFR-RM-01 to 05")
+    Component(book, "BookingService", "Python", "Holds, confirmation, deadlines and changes\nFR-RS-01 to 06")
+    Component(desk, "FrontDeskService", "Python", "ID result, check-in and check-out\nFR-CI-01 to 04, FR-OP-03")
+    Component(report, "DashboardService", "Python", "Operational metrics\nFR-OP-04")
+    Component(access, "BookingAccessService", "Python", "Single-booking credentials\nFR-RS-02, FR-RS-04 to 06")
+    Component(guest, "GuestManagementService", "Python", "Guest records and history\nFR-GS-01 to 04")
+    Component(av, "AvailabilityService", "Python", "Nightly room-type capacity\nFR-AV-01 to 03")
+    Component(bill, "BillingService", "Python", "Folios, tax and invoices\nFR-BL-01 to 04")
+    Component(house, "HousekeepingService", "Python", "Room status and history\nFR-OP-01 to 03")
+    Component(pay, "PaymentService", "Python, internal simulator", "Simulated payments, refunds and reversals\nFR-BL-05, FR-RS-02")
+    Component(store, "Persistence", "SQLAlchemy", "Transactions, records and audit\nNFR-01, NFR-04")
+}
+
+ContainerDb(db, "Application Database", "SQLite or PostgreSQL (undecided)", "Staff, rooms, guests, stays, billing and audit")
+
+Rel(web, routes, "Sends requests", "HTTPS / JSON")
+Rel(routes, auth, "Checks staff")
+Rel(routes, room, "Manages rooms")
+Rel(routes, book, "Handles bookings")
+Rel(routes, desk, "Manages stays")
+Rel(routes, report, "Reads metrics")
+Rel(book, access, "Verifies access")
+Rel(book, guest, "Resolves guest")
+Rel(book, av, "Checks nights")
+Rel(book, pay, "Pays and refunds")
+Rel(desk, bill, "Opens and closes folio")
+Rel(desk, house, "Marks room Dirty")
+Rel(bill, pay, "Settles balance")
+Rel(pay, store, "Saves attempts")
+Rel(store, db, "Reads and writes", "SQL")
+
+footer Main calls only. Every service uses Persistence. Handlers also call the guest, availability, billing and housekeeping services directly.
+
+@enduml

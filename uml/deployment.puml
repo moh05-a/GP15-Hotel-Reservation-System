@@ -1,0 +1,37 @@
+@startuml deployment
+title Proposed Deployment Diagram (design only, nothing is deployed)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam nodeBackgroundColor #EAF2F6
+skinparam artifactBackgroundColor #D4EDEA
+skinparam databaseBackgroundColor #F6FAFC
+skinparam noteBackgroundColor #FFF6DF
+skinparam noteBorderColor #C28B30
+skinparam ArrowColor #345972
+
+node "Guest or staff device" <<device>> {
+  node "Web browser" <<executionEnvironment>> {
+    artifact "Web Frontend\nReact + Vite build" as web
+  }
+}
+node "Demo host" <<device>> {
+  artifact "HTTPS endpoint\nand static files" as edge
+  node "Python runtime" <<executionEnvironment>> {
+    artifact "Backend API\nFastAPI + SQLAlchemy\nInternal payment simulation" as api
+  }
+  database "Option A\nSQLite file" as lite
+  database "Option B\nPostgreSQL server" as pg
+}
+
+web --> edge : HTTPS 443
+edge --> api : HTTP, loopback 8000
+api ..> lite : A: file access
+api ..> pg : B: SQL over TCP 5432
+
+note bottom of pg
+  Use option A or option B, never both.
+  Database, ports and hosting
+  need team agreement.
+end note
+@enduml
