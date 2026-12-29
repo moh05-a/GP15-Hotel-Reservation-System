@@ -100,4 +100,5 @@ This plan uses the requirement IDs in `docs/requirements.md` and the account-fre
 
 | Version | Owner | Scope | Status |
 |---|---|---|---|
-| v0.1.0 | Anas Alseddah | Staff access and application setup | Implemented and tested locally; peer review pending |
+| v0.1.0 | Anas Alseddah | Staff access and application setup | Merged and tagged |
+| v0.2.0 | Anas Alseddah | Rooms and rates | Implemented and tested locally; peer review pending |

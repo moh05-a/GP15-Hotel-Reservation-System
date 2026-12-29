@@ -31,3 +31,15 @@ FR-AU-01–03 · NFR-03, 06 · `python -m pytest -q tests/test_auth.py`
 - Staff login, logout and role identification: Passed
 - Invalid credentials rejection: Passed
 - Peer review: Pending
+### Student verification — v0.2.0
+
+- Owner: Anas Alseddah
+- Environment: Windows, Python 3.12.10, Node.js 26.15.1
+- Automated tests: 8 passed, 1 warning in 2.65s
+- Vite production build: Passed in 3.16s
+- Database initialization: Passed
+- Room type and rate management: Passed
+- Physical room creation and deactivation: Passed
+- Duplicate room number rejection: Passed
+- Receptionist and housekeeping read-only access: Passed
+- Peer review: Pending
