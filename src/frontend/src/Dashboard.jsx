@@ -1,0 +1,165 @@
+import React, { useEffect, useState } from "react";
+import { CalendarDays, RefreshCw } from "lucide-react";
+import { api, fields, plus } from "./api";
+
+const readiness = [
+  ["inspected", "Inspected"],
+  ["clean", "Clean"],
+  ["dirty", "Dirty"],
+  ["occupied", "Occupied"],
+  ["out_of_order", "Out of order"],
+];
+const day = (d) =>
+  new Date(d + "T00:00Z").toLocaleDateString("en-GB", {
+    timeZone: "UTC",
+    dateStyle: "medium",
+  });
+
+function Metric({ name, value, note }) {
+  return (
+    <div className="card stack">
+      <small>{name}</small>
+      <h2>{value}</h2>
+      <p>{note}</p>
+    </div>
+  );
+}
+
+export default function Dashboard({ run }) {
+  const [data, setData] = useState(null),
+    [today, setToday] = useState(null);
+  const load = async (query = "") => {
+    const d = await api("dashboard/metrics" + query);
+    setData(d);
+    return d;
+  };
+  const show = (start, end) =>
+    run(() => load(`?start_date=${start}&end_date=${end}`));
+  useEffect(() => {
+    // Without dates the server uses the hotel's own today.
+    run(async () => setToday((await load()).start_date));
+  }, []);
+  function choose(e) {
+    e.preventDefault();
+    const f = fields(e);
+    show(f.start, f.end);
+  }
+  return (
+    <section className="stack">
+      <small>HotelManager · Operations</small>
+      <h1>Dashboard</h1>
+      {data && (
+        <>
+          <form
+            key={data.start_date + data.end_date}
+            className="card row"
+            style={{ alignItems: "end" }}
+            onSubmit={choose}
+          >
+            <label>
+              From
+              <input
+                type="date"
+                name="start"
+                required
+                defaultValue={data.start_date}
+              />
+            </label>
+            <label>
+              Until (not included)
+              <input
+                type="date"
+                name="end"
+                required
+                defaultValue={data.end_date}
+              />
+            </label>
+            <button>
+              <CalendarDays />
+              Show period
+            </button>
+            {today && (
+              <>
+                <button
+                  type="button"
+                  className="alt"
+                  onClick={() => show(today, plus(today, 1))}
+                >
+                  <RefreshCw />
+                  Today
+                </button>
+                <button
+                  type="button"
+                  className="alt"
+                  onClick={() => show(plus(today, -6), plus(today, 1))}
+                >
+                  Last 7 nights
+                </button>
+              </>
+            )}
+          </form>
+          <p role="status">
+            Showing {day(data.start_date)} to {day(data.end_date)}, end date not
+            included. Occupancy and revenue count nights up to tonight only.
+          </p>
+          <div
+            className="grid"
+            style={{
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(min(230px, 100%), 1fr))",
+            }}
+          >
+            <Metric
+              name="Occupancy"
+              value={
+                data.occupancy_rate === null
+                  ? "Unavailable"
+                  : data.occupancy_rate + "%"
+              }
+              note={
+                data.occupancy_rate === null
+                  ? "No usable room-nights are recorded in this period."
+                  : `${data.occupied_room_nights} of ${data.eligible_room_nights} usable room-nights`
+              }
+            />
+            <Metric
+              name="Earned revenue"
+              value={
+                data.recognized_revenue === null
+                  ? "Unavailable"
+                  : data.recognized_revenue + " JOD"
+              }
+              note={
+                data.recognized_revenue === null
+                  ? "No billing records are available for this period."
+                  : "Before tax. Advance payments are not included."
+              }
+            />
+            <Metric
+              name="Expected arrivals"
+              value={data.expected_arrivals}
+              note="Confirmed bookings not checked in yet"
+            />
+            <Metric
+              name="Expected departures"
+              value={data.expected_departures}
+              note="Guests in the hotel due to leave"
+            />
+          </div>
+          <div className="card stack">
+            <small>Right now · Not affected by the dates</small>
+            <h2>Room readiness</h2>
+            <div className="row">
+              {readiness.map(([key, name]) => (
+                <div key={key}>
+                  <h3>{data.room_readiness[key]}</h3>
+                  <p>{name}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
