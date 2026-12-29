@@ -93,6 +93,8 @@ Creating a room and every accepted change add one record. Records are never edit
 
 After the third event the room is `Clean` and `OutOfOrder` at the same time, and it cannot be assigned.
 
+**Implementation in v0.9.0.** The `room_status_history` table from v0.2.0 is reused. The old and new values are stored as JSON in its `before` and `after` columns. `trigger_event`, `reason` and `expected_end_date` are stored inside `after` as `event`, `reason` and `expected_end`, so no table change was needed.
+
 ## 6. UC-OP-01 — Update room condition
 
 | Field | Description |
@@ -119,9 +121,9 @@ After the third event the room is `Clean` and `OutOfOrder` at the same time, and
 |---|---|---|
 | Inspection authority | Which approved role may record `Inspected` | All |
 | Readiness | Whether `Clean` is enough for assignment, and any exceptions | Mohammad |
-| Future blocks | Whether an `OutOfOrder` period reduces future room-type inventory, and what happens to existing `Confirmed` reservations. Nothing is cancelled or reassigned automatically | Anas, Mohammad |
+| Future blocks | Whether an `OutOfOrder` period reduces future room-type inventory, and what happens to existing `Confirmed` reservations. Nothing is cancelled or reassigned automatically. v0.9.0 allows the block and shows a warning when bookings need more rooms than are usable | Anas, Mohammad |
 | Occupied rooms | Whether cleaning can be recorded, or a block started, during a stay. Proposed: no | Mohammad |
-| New rooms | Starting condition. Proposed: `Dirty` and `InService` | Anas |
-| Error codes | One shared code for prohibited transitions. This design keeps `400` from the first version | Anas |
+| New rooms | Starting condition. v0.2.0 creates rooms as `Clean` and `InService`, so they need an inspection before first use | Anas |
+| Error codes | One shared code for prohibited transitions. v0.9.0 returns `400` for prohibited changes and `422` for unknown values. Other modules use `409` | Anas |
 
-This document describes a design. Housekeeping code and tests belong to `v0.9.0`.
+The implementation is in `src/backend/housekeeping.py` and `src/frontend/src/Housekeeping.jsx`. Results are in [testing.md](testing.md).

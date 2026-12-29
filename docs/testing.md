@@ -43,3 +43,39 @@ FR-AU-01–03 · NFR-03, 06 · `python -m pytest -q tests/test_auth.py`
 - Duplicate room number rejection: Passed
 - Receptionist and housekeeping read-only access: Passed
 - Peer review: Pending
+
+### v0.9.0 · Housekeeping and room readiness
+
+FR-OP-01–03 · NFR-04 · `python -m pytest -q tests/test_housekeeping.py`
+
+Environment: Linux, Python 3.13.18, Node 22.24.0. Full suite: 25 passed (8 earlier, 17 new), one adapter warning. Vite production build passed.
+
+| Test | Classification | Expected and observed | Result |
+|---|---|---|---|
+| `test_only_housekeeping_changes_rooms` | API / data integration | 401 without a session, 403 for receptionist and manager. No change and no history row. | Pass |
+| `test_cleaning_transitions` | API / data integration | All nine from/to pairs. Three are accepted with a history row and audit event. Six return 400 and change nothing. | Pass |
+| `test_block_and_return` | API / data integration | A reason is required and a past end date is refused. The room is Clean and OutOfOrder together. Returning it sets Dirty. | Pass |
+| `test_block_never_expires_by_itself` | API with controlled clock | The room stays blocked after its expected end date. | Pass |
+| `test_occupied_inactive_and_unknown_rooms` | API / data integration | Occupied and inactive rooms are refused and unchanged. An unknown room returns 404. | Pass |
+| `test_assignment_rule` | Data integration | Wrong type, inactive, blocked, unready and occupied rooms are refused. An inspected free room is accepted. | Pass |
+| `test_checkout_marks_room_dirty` | Data integration | The room becomes Dirty with a SYSTEM history row. A rollback leaves both unchanged. | Pass |
+| `test_block_warns_when_bookings_need_the_room` | API / data integration | The block is saved with a warning and the booking stays Confirmed. | Pass |
+| `test_history_view` | API / data integration | Newest first, with actor and old and new values. | Pass |
+
+**Room transitions compared with the API**
+
+| From | To Dirty | To Clean | To Inspected |
+|---|---|---|---|
+| Dirty | 400 | 200 | 400 |
+| Clean | 200 | 400 | 200 |
+| Inspected | 400 | 400 | 400 |
+
+**Browser check by the agent (Chromium).** The Housekeeping link appears for housekeeping only. Inspection, return to cleaning, block, past-date refusal, history and return to service worked. No page errors, and no sideways scrolling at 390 px.
+
+**Not yet tested.** Real check-in and check-out, because v0.7.0 is not merged. The tests create stays directly.
+
+### Student verification — v0.9.0
+
+- Owner: Zein A. Sunoqrot
+- Local run and browser check: Pending
+- Peer review: Pending

@@ -80,9 +80,9 @@ Links each requirement in [requirements.md](requirements.md) to its use case, de
 
 | Requirement | Use case | Design | Increment | Module | Check | Status |
 |---|---|---|---|---|---|---|
-| FR-OP-01 | UC-RM-04, UC-OP-01 | [design_v0.9.0_housekeeping.md](design_v0.9.0_housekeeping.md), [state_room.puml](../uml/state_room.puml) | 9 | `housekeeping.py`, `Housekeeping.jsx` | Show a room that is `Clean` and `OutOfOrder` together | Planned |
-| FR-OP-02 | UC-OP-01 | [design_v0.9.0_housekeeping.md](design_v0.9.0_housekeeping.md), [state_room.puml](../uml/state_room.puml) | 9 | `housekeeping.py`, `Housekeeping.jsx` | Allowed changes write history; prohibited changes and other roles change nothing | Planned |
-| FR-OP-03 | UC-CI-01 | [design_v0.9.0_housekeeping.md](design_v0.9.0_housekeeping.md), [state_room.puml](../uml/state_room.puml) | 7, 9 | `front_desk.py`, `housekeeping.py` | Refuse a blocked, occupied, inactive or unready room | Planned |
+| FR-OP-01 | UC-RM-04, UC-OP-01 | [design_v0.9.0_housekeeping.md](design_v0.9.0_housekeeping.md), [state_room.puml](../uml/state_room.puml) | 9 | `housekeeping.py`, `Housekeeping.jsx` | Show a room that is `Clean` and `OutOfOrder` together | Tested locally; peer review pending |
+| FR-OP-02 | UC-OP-01 | [design_v0.9.0_housekeeping.md](design_v0.9.0_housekeeping.md), [state_room.puml](../uml/state_room.puml) | 9 | `housekeeping.py`, `Housekeeping.jsx` | Allowed changes write history; prohibited changes and other roles change nothing | Tested locally; peer review pending |
+| FR-OP-03 | UC-CI-01 | [design_v0.9.0_housekeeping.md](design_v0.9.0_housekeeping.md), [state_room.puml](../uml/state_room.puml) | 7, 9 | `front_desk.py`, `housekeeping.py` | Refuse a blocked, occupied, inactive or unready room | Rule tested locally; check-in integration pending |
 
 ## Dashboard — v0.10.0 · Zein A. Sunoqrot
 
