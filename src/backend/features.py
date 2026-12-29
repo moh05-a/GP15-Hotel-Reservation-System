@@ -1,3 +1,3 @@
-from . import rooms
+from . import housekeeping, rooms
 
-modules = [rooms]
+modules = [rooms, housekeeping]
