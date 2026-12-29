@@ -18,11 +18,11 @@ Links each requirement in [requirements.md](requirements.md) to its use case, de
 
 | Requirement | Use case | Design | Increment | Module | Check | Status |
 |---|---|---|---|---|---|---|
-| FR-RM-01 | UC-RM-01 | [room_management_design.md](room_management_design.md), [class_rooms.puml](../uml/class_rooms.puml) | 2 | `rooms.py`, `Rooms.jsx` | Create and update a type; reject zero capacity | Planned |
-| FR-RM-02 | UC-RM-02 | [room_management_design.md](room_management_design.md), [erd_rooms.drawio](../uml/erd_rooms.drawio) | 2 | `rooms.py`, `Rooms.jsx` | Add, update and safely deactivate a room; inactive rooms cannot be assigned | Planned |
-| FR-RM-03 | UC-RM-03 | [room_management_design.md](room_management_design.md), [class_rooms.puml](../uml/class_rooms.puml) | 2 | `rooms.py`, `Rooms.jsx` | Accept a zero rate, reject a negative one; confirmed prices stay unchanged | Planned |
-| FR-RM-04 | UC-RM-04 | [room_management_design.md](room_management_design.md), [use_case_staff.puml](../uml/use_case_staff.puml) | 2 | `rooms.py`, `Rooms.jsx` | Each staff role sees the correct types, rooms and rates | Planned |
-| FR-RM-05 | UC-RM-01, UC-RM-02 | [room_management_design.md](room_management_design.md), [erd_rooms.drawio](../uml/erd_rooms.drawio) | 2 | `rooms.py`, `Rooms.jsx` | Reject duplicate room numbers and unsafe deactivation | Planned |
+| FR-RM-01 | UC-RM-01 | [room_management_design.md](room_management_design.md), [class_rooms.puml](../uml/class_rooms.puml) | 2 | `rooms.py`, `Rooms.jsx` | Create and update a type; reject zero capacity | Testes locally |
+| FR-RM-02 | UC-RM-02 | [room_management_design.md](room_management_design.md), [erd_rooms.drawio](../uml/erd_rooms.drawio) | 2 | `rooms.py`, `Rooms.jsx` | Add, update and safely deactivate a room; inactive rooms cannot be assigned | Tested locally; stay integration pending |
+| FR-RM-03 | UC-RM-03 | [room_management_design.md](room_management_design.md), [class_rooms.puml](../uml/class_rooms.puml) | 2 | `rooms.py`, `Rooms.jsx` | Accept a zero rate, reject a negative one; confirmed prices stay unchanged | Tested locally; booking integration pending |
+| FR-RM-04 | UC-RM-04 | [room_management_design.md](room_management_design.md), [use_case_staff.puml](../uml/use_case_staff.puml) | 2 | `rooms.py`, `Rooms.jsx` | Each staff role sees the correct types, rooms and rates | Tested locally |
+| FR-RM-05 | UC-RM-01, UC-RM-02 | [room_management_design.md](room_management_design.md), [erd_rooms.drawio](../uml/erd_rooms.drawio) | 2 | `rooms.py`, `Rooms.jsx` | Reject duplicate room numbers and unsafe deactivation | Tested locally; reservation integration pending |
 
 ## Availability — v0.3.0 · Anas Alseddah
 

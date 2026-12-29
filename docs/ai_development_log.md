@@ -9,6 +9,18 @@
   production build passed, and browser tests passed.
 - Correction: Reconciled the .gitignore changes with
   the existing repository.
-- Peer review and publication: Pending.
+-Merged via PR #22 and tagged v0.1.0.
 - Design decision requiring review: Integer identifiers
   versus UUID identifiers in Phase 1.
+  ## v0.2.0 — Rooms and Rates
+
+- Owner: Anas Alseddah
+- Agent: OpenAI Codex
+- Prompt: [Implementation prompt](../prompts/v0.2.0-implementation.md)
+- Implementation: Room inventory models, management API,
+  manager interface and validation.
+- Student verification: Eight automated tests passed.
+  Frontend build and browser tests passed.
+- Documentation: Preserved existing Phase 1 documentation
+  and reconciled conflicting documentation patches manually.
+- Peer review and publication: Pending.

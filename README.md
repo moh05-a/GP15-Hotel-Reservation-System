@@ -17,7 +17,7 @@ A web application for one hotel. Guests search for a room type and book it witho
 ## Current status
 
 - **Phase 1:** ten design checkpoints are merged and tagged, followed by corrections to the design.
-- **Phase 2:** v0.1.0 is merged. It covers the application foundation, staff authentication, sessions and role-based access. It was tested locally and its peer review is pending. Later working versions are planned.
+- **Phase 2:** v0.1.0 is merged and tagged. v0.2.0 implements room types, physical rooms, capacity, nightly rates and role-based inventory management. Automated and browser tests passed locally; peer review is pending.
 
 Setup instructions: [docs/setup.md](docs/setup.md) · Test results: [docs/testing.md](docs/testing.md)
 
