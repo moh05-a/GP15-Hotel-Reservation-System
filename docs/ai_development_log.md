@@ -34,6 +34,20 @@
   assignment rule for check-in and the automatic Dirty update for check-out.
 - Agent verification: 25 automated tests passed (17 new),
   frontend build and browser check passed.
+- Student verification: 25 tests and the build passed on the student's Mac.
+  The student's own browser check is pending.
+- Pull request: [#29](https://github.com/moh05-a/Hotel-Reservation-System/pull/29), peer review pending.
+
+## v0.10.0 — Operations Dashboard
+
+- Owner: Zein A. Sunoqrot
+- Agent: Claude (Anthropic)
+- Prompt: [Implementation prompt](../prompts/v0.10.0-implementation.md)
+- Implementation: Manager dashboard API and screen for occupancy,
+  arrivals, departures, revenue and room readiness.
+- Agent verification: 41 automated tests passed (16 new),
+  frontend build, browser check and a manual tally passed.
+- Limitation: Revenue is unavailable until v0.8.0 provides folio lines.
 - Student verification: Pending.
 - Peer review and publication: Pending.
 

@@ -103,3 +103,4 @@ This plan uses the requirement IDs in `docs/requirements.md` and the account-fre
 | v0.1.0 | Anas Alseddah | Staff access and application setup | Merged and tagged |
 | v0.2.0 | Anas Alseddah | Rooms and rates | Implemented and tested locally; peer review pending |
 | v0.9.0 | Zein A. Sunoqrot | Housekeeping and room readiness | Implemented and tested locally; check-in integration and peer review pending |
+| v0.10.0 | Zein A. Sunoqrot | Operations dashboard | Implemented and tested locally; revenue waits for v0.8.0; peer review pending |

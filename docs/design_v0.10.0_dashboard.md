@@ -26,6 +26,7 @@
 
 - A room-night is **occupied** when an actual stay covers that night. The arrival night counts and the departure date does not.
 - A room-night is **eligible** when the room was active and `InService` on that date. Past dates use `RoomStatusHistory`, because `Room` holds only the current condition.
+- **v0.10.0 rules (proposed):** a room's condition at the end of the day decides whether that night is eligible. An occupied night is always eligible. Nights after tonight are not measured. An active stay counts up to its planned departure, or up to last night when the guest is overdue.
 - If there are no eligible room-nights, show the rate as unavailable (proposed) instead of 0%.
 
 ### Expected arrivals and departures
@@ -57,7 +58,7 @@ Increment 9 stores cleaning and operational status separately and derives occupa
 
 This is a display rule only. It does not add `Occupied` to the room fields. The five counts add up to the number of active rooms.
 
-## 5. Planned API
+## 5. API
 
 `GET /api/dashboard/metrics?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD`
 
@@ -68,7 +69,9 @@ This is a display rule only. It does not add `Occupied` to the room fields. The 
 | `401 Unauthorized` | No session, or it is expired or revoked |
 | `403 Forbidden` | Signed in, but not a Hotel Manager |
 
-`recognized_revenue` is the earned revenue defined in Section 3. The field name is unchanged from the first version.
+`recognized_revenue` is the earned revenue defined in Section 3. The field name is unchanged from the first version. The response also returns the period and the two room-night counts behind the rate. A period is limited to 366 nights.
+
+**Connection to billing.** The dashboard asks the registered billing module for `earned_lines(db, start, end)`, which returns `(kind, amount)` for each folio line dated in `[start, end)`, with positive amounts in fils. Until billing provides it, `recognized_revenue` is `null` and the screen shows "Unavailable", not zero.
 
 ## 6. UC-OP-02 — View operations dashboard
 
@@ -87,11 +90,11 @@ This is a display rule only. It does not add `Occupied` to the room fields. The 
 
 | Topic | Decision needed | With |
 |---|---|---|
-| Occupancy denominator | How to count a room blocked for only part of a day, and same-day changes | Mohammad |
+| Occupancy denominator | Confirm the v0.10.0 rules in Section 2, including a room blocked for only part of a day | Mohammad |
 | Zero eligible rooms | Confirm showing "unavailable" | Mohammad |
 | Revenue | Confirm the pre-tax figure and the rule about future-dated lines | Mohammad |
 | Non-refunded bookings | Whether a payment kept after a late cancellation or `NoShow` counts as revenue. It has no stay or folio, so this design does not count it | Yousef, Mohammad |
 | Readiness order | Confirm the display order in Section 4 | Mohammad |
-| Error codes | Whether an unreadable date returns `400` or the framework's validation code | Anas |
+| Error codes | v0.10.0 returns `400` for an unreadable date. Other modules use `422` | Anas |
 
-This document describes a design. Dashboard code and tests belong to `v0.10.0`.
+The implementation is in `src/backend/dashboard.py` and `src/frontend/src/Dashboard.jsx`. Results are in [testing.md](testing.md).

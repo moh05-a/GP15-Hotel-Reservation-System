@@ -88,7 +88,7 @@ Links each requirement in [requirements.md](requirements.md) to its use case, de
 
 | Requirement | Use case | Design | Increment | Module | Check | Status |
 |---|---|---|---|---|---|---|
-| FR-OP-04 | UC-OP-02 | [design_v0.10.0_dashboard.md](design_v0.10.0_dashboard.md), [seq_dashboard.puml](../uml/seq_dashboard.puml) | 10 | `dashboard.py`, `Dashboard.jsx` | Figures match a manual count of sample records; other roles are denied | Planned |
+| FR-OP-04 | UC-OP-02 | [design_v0.10.0_dashboard.md](design_v0.10.0_dashboard.md), [seq_dashboard.puml](../uml/seq_dashboard.puml) | 10 | `dashboard.py`, `Dashboard.jsx` | Figures match a manual count of sample records; other roles are denied | Tested locally with sample records; billing, stay and peer review pending |
 
 ## Non-functional requirements
 
