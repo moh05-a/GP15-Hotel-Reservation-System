@@ -1,13 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { api, fields } from "./api";
-
-const jod = (fils) => (fils / 1000).toFixed(3) + " JOD";
-const when = (seconds) =>
-  new Date(seconds * 1000).toLocaleString("en-GB", {
-    timeZone: "Asia/Amman",
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+import { jod, when } from "./money";
 
 function Booking({ b }) {
   return (
@@ -97,6 +90,11 @@ function StayCard({ stay, submit }) {
         </div>
       ))}
       <b>Charges before tax: {jod(stay.folio.subtotal)}</b>
+      {!out && (
+        <p>
+          Total with tax: {jod(stay.folio.total)} · Paid: {jod(stay.folio.paid)}
+        </p>
+      )}
       {out ? (
         <>
           <p role="status">{out.note}</p>
@@ -108,6 +106,7 @@ function StayCard({ stay, submit }) {
           {out.charges.length > 0 && (
             <b>Charges after checkout: {jod(out.total)}</b>
           )}
+          <b>Balance due with tax: {jod(out.balance)}</b>
           {out.timing === "Early" && (
             <label className="check">
               <input type="checkbox" name="early" required />
@@ -117,7 +116,12 @@ function StayCard({ stay, submit }) {
           <button>Check out</button>
         </>
       ) : (
-        <p role="status">Checked out. The room was marked Dirty at checkout.</p>
+        <p role="status">
+          Checked out. The room was marked Dirty at checkout.{" "}
+          {stay.folio.balance > 0
+            ? `Balance due: ${jod(stay.folio.balance)}. Take the payment in Billing.`
+            : "Nothing is due."}
+        </p>
       )}
     </form>
   );
@@ -172,6 +176,7 @@ export default function FrontDesk({ run }) {
       setStay(
         await api("front-desk/stays/" + stay.id + "/check-out", {
           expected_total: stay.checkout.total,
+          expected_balance: stay.checkout.balance,
           early_confirmed: data.early === "on",
         }),
       );
