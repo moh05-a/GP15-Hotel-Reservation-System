@@ -17,7 +17,7 @@ A web application for one hotel. Guests search for a room type and book it witho
 ## Current status
 
 - **Phase 1:** ten design checkpoints are merged and tagged, followed by corrections to the design.
-- **Phase 2:** v0.1.0 and v0.2.0 are merged. v0.3.0 implements public room availability search, date and capacity validation, and nightly inventory calculations. Automated, performance and browser tests passed locally; peer review is pending.
+- **Phase 2:** v0.1.0–v0.3.0 are merged and tagged. v0.4.0 implements private guest records, authorized search, contact updates and verified linking. Automated tests, production build and manual guest-management checks passed locally. Integration PR review is pending.
 
 Setup instructions: [docs/setup.md](docs/setup.md) · Test results: [docs/testing.md](docs/testing.md)
 

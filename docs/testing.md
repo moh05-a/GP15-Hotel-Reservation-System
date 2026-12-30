@@ -71,3 +71,17 @@ All measured search requests completed within the
 two-second target under the synthetic benchmark conditions.
 
 Peer review and booking integration remain pending.
+
+### Student verification — v0.4.0
+
+- Owner: Yousef Taha
+- Environment: Windows, Python 3.12.10, Node.js 26.15.1
+- Guest records tests: 2 passed in 1.18s
+- Full automated suite: 12 passed, 1 warning in 4.43s
+- Vite production build: Passed in 1.81s
+- Database initialization: Passed
+- Guest creation and search: Passed
+- Guest contact updates: Passed
+- Access control and verified linking: Passed in automated tests
+- Stay history: Verified using synthetic test records
+- Peer review: Pending

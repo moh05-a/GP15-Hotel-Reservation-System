@@ -38,3 +38,16 @@
 - Documentation: Reconciled shared documentation manually
   while preserving previous team contributions.
 - Peer review, booking integration and publication: Pending.
+
+## v0.4.0 — Guest Records and History
+
+- Owner: Yousef Taha
+- Agent: OpenAI Codex
+- Prompt: [Implementation prompt](../prompts/v0.4.0-implementation.md)
+- Implementation: Guest management API, private guest directory,
+  contact updates, verified linking and history.
+- Correction: Registered the guest API and frontend page after PR #25.
+- Student verification: Twelve automated tests passed.
+  Production build, guest creation, search and contact updates passed.
+- History and linking tests use synthetic reservation and stay records.
+- Peer review and publication: Pending.
