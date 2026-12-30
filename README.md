@@ -17,7 +17,7 @@ A web application for one hotel. Guests search for a room type and book it witho
 ## Current status
 
 - **Phase 1:** ten design checkpoints are merged and tagged, followed by corrections to the design.
-- **Phase 2:** v0.1.0–v0.4.0 are merged and tagged. v0.5.0 implements reservation creation, five-minute holds, mandatory simulated payments and booking confirmation. Automated tests, production build and browser booking verification passed locally. Integration PR review is pending.
+- **Phase 2:** v0.1.0–v0.5.0 are merged and tagged. v0.6.0 implements secure booking access, modification, cancellation and simulated refunds. All 31 automated tests, local performance benchmarks and manual booking-management checks passed. PR review is pending.
 
 Setup instructions: [docs/setup.md](docs/setup.md) · Test results: [docs/testing.md](docs/testing.md)
 

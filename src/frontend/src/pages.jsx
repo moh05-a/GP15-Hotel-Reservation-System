@@ -2,6 +2,7 @@ import Rooms from "./Rooms";
 import Availability from "./Availability";
 import Guests from "./Guests";
 import Booking from "./Booking";
+import BookingChanges from "./BookingChanges";
 export const pages = [
   {
     id: "search",
@@ -15,6 +16,13 @@ export const pages = [
     title: "Your hold",
     allow: "public",
     screen: Booking,
+    canBook: true,
+  },
+  {
+    id: "manage",
+    title: "Manage booking",
+    allow: "public",
+    screen: BookingChanges,
     canBook: true,
   },
   { id: "rooms", title: "Rooms", allow: "staff", screen: Rooms, canBook: true },
