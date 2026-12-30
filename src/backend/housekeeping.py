@@ -1,7 +1,7 @@
 """Room conditions and readiness (FR-OP-01 to FR-OP-03).
 
 Cleaning and operational status are independent. Occupancy comes from an active stay.
-Check-in should call require_assignable. Check-out should call after_checkout.
+The front desk uses assignment_problem at check-in and after_checkout at check-out.
 """
 
 import json
@@ -44,24 +44,18 @@ def is_occupied(db, room):
 
 
 def assignment_problem(db, room, type_id=None):
-    """Return why the room cannot be assigned, or None when it is ready."""
+    """The one assignment rule: why a room cannot be assigned, or None if it can."""
     if type_id is not None and room.type_id != type_id:
-        return "Room is not the reserved type."
+        return "Not the reserved room type"
     if not room.active:
-        return "Room is inactive."
+        return "Inactive"
     if room.operational != "InService":
-        return "Room is out of order."
+        return "Out of order"
     if is_occupied(db, room):
-        return "Room is occupied."
+        return "Occupied"
     if room.cleaning not in READY:
-        return "Room is not ready. It must be " + " or ".join(sorted(READY)) + "."
+        return f"Not ready ({room.cleaning})"
     return None
-
-
-def require_assignable(db, room, type_id):
-    """Call inside the check-in transaction, before the stay is added."""
-    problem = assignment_problem(db, room, type_id)
-    require(problem is None, problem)
 
 
 def record(db, room, before, event, *, system=False, **detail):
@@ -112,13 +106,19 @@ def view(db, room):
     )
 
 
-def overcommitted(db, type_id):
-    """True when current reservations need more rooms of this type than are usable."""
-    try:
-        ensure_safe(db, type_id)
-    except HTTPException:
-        return True
-    return False
+def shortages(db):
+    """Room types whose current reservations need more rooms than are usable.
+
+    Calculated on every read, so the warning stays until the shortage is resolved.
+    Reservations are never cancelled or moved automatically.
+    """
+    short = []
+    for kind in db.scalars(select(RoomType).order_by(RoomType.name)):
+        try:
+            ensure_safe(db, kind.id)
+        except HTTPException:
+            short.append(kind.name)
+    return short
 
 
 def editable(db, key):
@@ -134,7 +134,8 @@ def editable(db, key):
 def board(db: DB):
     staff(db, HOUSE)
     return dict(
-        rooms=[view(db, r) for r in db.scalars(select(Room).order_by(Room.number))]
+        rooms=[view(db, r) for r in db.scalars(select(Room).order_by(Room.number))],
+        shortages=shortages(db),
     )
 
 
@@ -186,10 +187,8 @@ def change_operation(key: int, b: OperationInput, db: DB):
         record(db, room, before, "BLOCK_CLEARED")
     audit(db, "room.operation", "Room", room.id, detail=b.operational)
     db.flush()
-    # A broken room is always blocked. Reservations are never cancelled here.
-    return view(db, room) | dict(
-        overcommitted=blocking and overcommitted(db, room.type_id)
-    )
+    # A broken room is blocked even when bookings need it. shortages() reports that.
+    return view(db, room)
 
 
 @router.get("/{key}/history")

@@ -11,8 +11,17 @@ from fastapi import APIRouter
 from sqlalchemy import select
 
 from .auth import MANAGER, staff
+from .billing import earned_lines
 from .core import DB, ZONE, now, require, today
-from .inventory import Reservation, Room, RoomStatusHistory, Stay, no_show_at
+from .housekeeping import shortages
+from .inventory import (
+    Reservation,
+    Room,
+    RoomStatusHistory,
+    Stay,
+    no_show_at,
+    occupied_until,
+)
 from .rooms import money
 
 router = APIRouter(prefix="/api/dashboard")
@@ -21,18 +30,25 @@ DAY = timedelta(days=1)
 MAX_NIGHTS = 366
 
 
-def read_date(value, fallback):
-    if value is None:
-        return fallback
+def read_date(value):
     try:
-        return date.fromisoformat(value)
+        day = date.fromisoformat(value)
     except ValueError:
-        require(False, "Use dates in the form YYYY-MM-DD.", 400)
+        day = None
+    # fromisoformat also reads forms such as 20300601.
+    require(
+        day and day.isoformat() == value, "Use dates in the form YYYY-MM-DD.", 400
+    )
+    return day
 
 
 def period(db, start, end):
-    start = read_date(start, today(db))
-    end = read_date(end, start + DAY)
+    start = today(db) if start is None else read_date(start)
+    if end is None:
+        require(start < date.max, "Choose an earlier start date.", 400)
+        end = start + DAY
+    else:
+        end = read_date(end)
     require(end > start, "End date must be after the start date.", 400)
     require(
         (end - start).days <= MAX_NIGHTS, f"Choose at most {MAX_NIGHTS} nights.", 400
@@ -53,7 +69,10 @@ def midnight_after(day):
 
 
 def occupied_nights(db, start, end):
-    """Set of (room, night). The arrival night counts, the departure date does not."""
+    """Set of (room, night) from the recorded check-in date up to the check-out date.
+
+    A guest who arrives late did not occupy the booked night before check-in.
+    """
     found = set()
     for stay, booking in db.execute(
         select(Stay, Reservation)
@@ -61,11 +80,11 @@ def occupied_nights(db, start, end):
         .where(Reservation.arrival < end)
     ):
         if stay.checked_out_at is None:
-            # An overdue guest has occupied the room up to last night.
-            left = max(booking.departure, today(db))
+            # The availability rule: an overdue guest keeps the room for tonight.
+            left = occupied_until(db, booking)
         else:
             left = local_day(stay.checked_out_at)
-        first, last = max(start, booking.arrival), min(end, left)
+        first, last = max(start, local_day(stay.checked_in_at)), min(end, left)
         if first < last:
             found |= {(stay.room_id, night) for night in nights(first, last)}
     return found
@@ -115,20 +134,13 @@ def departures(db, start, end):
 
 
 def revenue(db, start, end):
-    """Earned revenue in fils before tax, or None until a billing module is registered.
+    """Earned revenue in fils before tax, from folio lines by service date.
 
-    Billing (v0.8.0) provides earned_lines(db, start, end). It returns (kind, amount)
-    for each folio line with a service date in [start, end). Kind is Accommodation,
-    Extra or Credit. Amounts are positive fils. Payments are never included.
+    Payments, refunds and tax are not folio lines, so they are never counted.
     """
-    from .features import modules
-
-    billing = next((m for m in modules if hasattr(m, "earned_lines")), None)
-    if billing is None:
-        return None
     return sum(
         -amount if kind == "Credit" else amount
-        for kind, amount in billing.earned_lines(db, start, end)
+        for kind, amount in earned_lines(db, start, end)
     )
 
 
@@ -170,4 +182,5 @@ def metrics(db: DB, start_date: str | None = None, end_date: str | None = None):
         expected_departures=departures(db, start, end),
         recognized_revenue=None if earned is None else money(earned),
         room_readiness=readiness(db),
+        room_shortages=shortages(db),
     )

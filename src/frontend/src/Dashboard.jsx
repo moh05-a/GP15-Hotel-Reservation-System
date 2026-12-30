@@ -26,18 +26,28 @@ function Metric({ name, value, note }) {
 }
 
 export default function Dashboard({ run }) {
-  const [data, setData] = useState(null),
-    [today, setToday] = useState(null);
-  const load = async (query = "") => {
-    const d = await api("dashboard/metrics" + query);
-    setData(d);
-    return d;
-  };
+  const [data, setData] = useState(null);
   const show = (start, end) =>
-    run(() => load(`?start_date=${start}&end_date=${end}`));
+    run(async () =>
+      setData(
+        await api(`dashboard/metrics?start_date=${start}&end_date=${end}`),
+      ),
+    );
+  // Without dates the server uses the hotel's own today, also after midnight.
+  const showToday = () =>
+    run(async () => setData(await api("dashboard/metrics")));
+  const showWeek = () =>
+    run(async () => {
+      const { start_date, end_date } = await api("dashboard/metrics");
+      const first = plus(start_date, -6);
+      setData(
+        await api(
+          `dashboard/metrics?start_date=${first}&end_date=${end_date}`,
+        ),
+      );
+    });
   useEffect(() => {
-    // Without dates the server uses the hotel's own today.
-    run(async () => setToday((await load()).start_date));
+    showToday();
   }, []);
   function choose(e) {
     e.preventDefault();
@@ -78,25 +88,13 @@ export default function Dashboard({ run }) {
               <CalendarDays />
               Show period
             </button>
-            {today && (
-              <>
-                <button
-                  type="button"
-                  className="alt"
-                  onClick={() => show(today, plus(today, 1))}
-                >
-                  <RefreshCw />
-                  Today
-                </button>
-                <button
-                  type="button"
-                  className="alt"
-                  onClick={() => show(plus(today, -6), plus(today, 1))}
-                >
-                  Last 7 nights
-                </button>
-              </>
-            )}
+            <button type="button" className="alt" onClick={showToday}>
+              <RefreshCw />
+              Today
+            </button>
+            <button type="button" className="alt" onClick={showWeek}>
+              Last 7 nights
+            </button>
           </form>
           <p role="status">
             Showing {day(data.start_date)} to {day(data.end_date)}, end date not
@@ -131,8 +129,8 @@ export default function Dashboard({ run }) {
               }
               note={
                 data.recognized_revenue === null
-                  ? "No billing records are available for this period."
-                  : "Before tax. Advance payments are not included."
+                  ? "This period has not started yet."
+                  : "Folio charges before tax. Payments are not included."
               }
             />
             <Metric
@@ -146,6 +144,12 @@ export default function Dashboard({ run }) {
               note="Guests in the hotel due to leave"
             />
           </div>
+          {data.room_shortages.length > 0 && (
+            <p className="card">
+              <b>Room shortage: {data.room_shortages.join(", ")}.</b> Bookings
+              need more rooms than are usable.
+            </p>
+          )}
           <div className="card stack">
             <small>Right now · Not affected by the dates</small>
             <h2>Room readiness</h2>

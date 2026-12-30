@@ -1,10 +1,9 @@
 from datetime import date, datetime
-from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import func, select
 
-from src.backend import features
+from src.backend import dashboard
 from src.backend.core import ZONE, AuditEvent
 from src.backend.inventory import Guest, Reservation, Room, RoomStatusHistory, Stay
 
@@ -100,10 +99,14 @@ def test_manager_only(browser):
         ("June", "2030-06-02"),
         ("2030-02-30", "2030-03-02"),
         ("2030-01-01", "2031-06-01"),
+        ("20300601", "20300602"),
+        ("9999-12-31", "9999-12-31"),
+        ("9999-12-31", None),
     ],
 )
 def test_invalid_periods(browser, start, end):
-    res = browser("manager").get(URL, params=dict(start_date=start, end_date=end))
+    params = {"start_date": start} | ({"end_date": end} if end else {})
+    res = browser("manager").get(URL, params=params)
     assert res.status_code == 400
 
 
@@ -162,11 +165,11 @@ def test_no_capacity_is_unavailable(browser):
 
 def test_stays_crossing_the_period(browser, db, clock):
     stay(db, 1, 1, 6, left=(4, 10))  # leaves early: nights 1, 2, 3
-    stay(db, 2, 2, 3)  # overdue and still in the room: nights 2, 3, 4
+    stay(db, 2, 2, 3)  # overdue and still in the room: nights 2 to 5
     stay(db, 3, 4, 8)  # in the hotel: nights 4 and 5 have started
     clock[0] = at(5, 9)
     per_night = [get(browser, d, d + 1)["occupied_room_nights"] for d in range(1, 7)]
-    assert per_night == [1, 2, 2, 2, 1, 0]
+    assert per_night == [1, 2, 2, 2, 2, 0]
     assert get(browser, 1, 9)["occupied_room_nights"] == sum(per_night)
     # Two stays in one room on one date never count the room twice.
     stay(db, 1, 3, 5, left=(5, 8))
@@ -205,8 +208,10 @@ def test_readiness_counts_each_active_room_once(browser, db):
     assert get(browser, 20, 22)["room_readiness"] == expected
 
 
-def test_revenue_waits_for_billing(browser):
-    assert get(browser)["recognized_revenue"] is None
+def test_revenue_without_charges(browser):
+    assert get(browser)["recognized_revenue"] == "0.000"
+    # A period that has not started has no measured revenue.
+    assert get(browser, 10, 12)["recognized_revenue"] is None
 
 
 def test_revenue_from_folio_lines(browser, clock, monkeypatch):
@@ -218,12 +223,13 @@ def test_revenue_from_folio_lines(browser, clock, monkeypatch):
         (3, "Credit", 1500),
         (4, "Accommodation", 40000),  # posted at check-in, not earned yet
     ]
-    billing = SimpleNamespace(
-        earned_lines=lambda db, start, end: [
+    monkeypatch.setattr(
+        dashboard,
+        "earned_lines",
+        lambda db, start, end: [
             (kind, amount) for d, kind, amount in lines if start <= JUNE[d] < end
-        ]
+        ],
     )
-    monkeypatch.setattr(features, "modules", [*features.modules, billing])
     clock[0] = at(3, 9)
     assert get(browser, 1, 3)["recognized_revenue"] == "85.000"
     assert get(browser, 2, 3)["recognized_revenue"] == "45.000"

@@ -357,3 +357,31 @@ code {
   background: #f1e8d8;
   align-self: start;
 }
+.line,
+.actions {
+  display: flex;
+  gap: 12px;
+}
+.line {
+  justify-content: space-between;
+}
+.line span:last-child {
+  white-space: nowrap;
+}
+.actions > * {
+  flex: 1;
+}
+@media print {
+  header,
+  footer,
+  .screen,
+  .actions,
+  section:has(.invoice) > small,
+  section:has(.invoice) > h1,
+  section:has(.invoice) > [role="status"] {
+    display: none;
+  }
+  .invoice {
+    border: 0;
+  }
+}

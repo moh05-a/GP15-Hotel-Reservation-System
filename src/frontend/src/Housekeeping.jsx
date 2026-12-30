@@ -2,10 +2,12 @@ import React, { useEffect, useState } from "react";
 import { Ban, Check, ClipboardCheck, History, Undo2, Wrench } from "lucide-react";
 import { api, fields } from "./api";
 
+// The work lists hold only rooms that can be changed now.
+const open = (r) => r.active && !r.occupied && r.operational === "InService";
 const filters = {
   All: () => true,
-  Dirty: (r) => r.cleaning === "Dirty" && r.operational === "InService",
-  "To inspect": (r) => r.cleaning === "Clean" && r.operational === "InService",
+  Dirty: (r) => open(r) && r.cleaning === "Dirty",
+  "To inspect": (r) => open(r) && r.cleaning === "Clean",
   Ready: (r) => !r.problem,
   "Out of order": (r) => r.operational === "OutOfOrder",
 };
@@ -28,11 +30,16 @@ const condition = (s) =>
 
 export default function Housekeeping({ run }) {
   const [rooms, setRooms] = useState([]),
+    [shortages, setShortages] = useState([]),
     [filter, setFilter] = useState("All"),
     [blocking, setBlocking] = useState(null),
     [log, setLog] = useState(null),
     [message, setMessage] = useState("");
-  const load = async () => setRooms((await api("housekeeping")).rooms);
+  const load = async () => {
+    const d = await api("housekeeping");
+    setRooms(d.rooms);
+    setShortages(d.shortages);
+  };
   useEffect(() => {
     run(load);
   }, []);
@@ -42,12 +49,7 @@ export default function Housekeeping({ run }) {
       const r = await api(`housekeeping/${room.id}/${field}`, body, "PUT");
       setBlocking(null);
       setLog(null);
-      setMessage(
-        `Room ${r.number} is now ${r.cleaning} and ${r.operational}.` +
-          (r.overcommitted
-            ? " Bookings now need more rooms of this type than are usable. Tell the front desk."
-            : ""),
-      );
+      setMessage(`Room ${r.number} is now ${r.cleaning} and ${r.operational}.`);
       await load();
     });
   }
@@ -77,6 +79,13 @@ export default function Housekeeping({ run }) {
           </button>
         ))}
       </div>
+      {shortages.length > 0 && (
+        <p className="card">
+          <b>Room shortage: {shortages.join(", ")}.</b> Bookings need more rooms
+          than are usable. Tell the front desk and the manager. This message
+          stays until the shortage is resolved.
+        </p>
+      )}
       {message && <p role="status">{message}</p>}
       {blocking && (
         <form key={blocking.id} className="card stack" onSubmit={block}>
@@ -127,7 +136,7 @@ export default function Housekeeping({ run }) {
       <div className="grid">
         {shown.map((r) => {
           const free = r.active && !r.occupied;
-          const cleanable = free && r.operational === "InService";
+          const cleanable = open(r);
           return (
             <div className="card stack" key={r.id}>
               <small>
