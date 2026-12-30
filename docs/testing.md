@@ -104,3 +104,26 @@ Peer review and booking integration remain pending.
 - UI refinement: Added read-only demonstration card details
   and renamed the hold button to Go to payment.
 - Peer review: Pending
+
+### Student verification — v0.6.0
+
+- Owner: Yousef Taha
+- Environment: Windows, Python 3.12.10, Node.js 26.15.1
+- Booking management tests: 11 passed in 6.83s
+- Integration test: 1 passed in 0.54s
+- Full automated suite: 31 passed, 1 warning in 11.71s
+- Manual browser verification: Booking lookup, date modification,
+  additional simulated payment, cancellation and full refund passed.
+- Peer review: Pending
+
+#### Performance benchmark
+
+Command: `python -m tests.measure`
+
+| Operation | Requests | Median | P95 | Maximum |
+|---|---:|---:|---:|---:|
+| Availability search | 100 | 71.10 ms | 92.93 ms | 100.42 ms |
+| Booking lookup | 100 | 158.10 ms | 181.27 ms | 186.03 ms |
+
+Both operations met the two-second target under the
+local synthetic benchmark conditions.

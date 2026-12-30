@@ -65,3 +65,17 @@
   details and changed the button label to Go to payment.
 - No real card data is collected, transmitted or stored.
 - Peer review and publication: Pending.
+
+## v0.6.0 — Booking Management
+
+- Owner: Yousef Taha
+- Agent: OpenAI Codex
+- Prompt: [Implementation prompt](../prompts/v0.6.0-implementation.md)
+- Implementation: Secure booking lookup, date changes,
+  cancellation, simulated refunds and NoShow handling.
+- Student verification: All 31 automated tests passed.
+- Manual browser verification: Booking lookup, modification,
+  additional payment and cancellation with refund passed.
+- Performance: Availability search and booking lookup met
+  the two-second target under synthetic benchmark conditions.
+- Peer review and publication: Pending.
