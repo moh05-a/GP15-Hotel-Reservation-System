@@ -2,21 +2,38 @@
 title Increment 8 - Simulated Payment Transaction States
 hide empty description
 
-[*] --> Pending : attempt created (attemptId)
-Pending --> Successful : simulated gateway approves
-Pending --> Failed : simulated gateway declines
-Successful --> Reversed : booking not confirmed\n(expired hold / commit failed)
-Successful --> Refunded : policy-eligible refund
-Successful --> NeedsReconciliation : reversal or refund result unknown
-NeedsReconciliation --> Reversed : resolved
-NeedsReconciliation --> Refunded : resolved
-Failed --> [*]
-Reversed --> [*]
-Refunded --> [*]
+state "Payment (Booking, Additional)" as Debit {
+  state "NeedsReconciliation" as DebitReview
+  [*] --> Successful : approved
+  [*] --> Failed : declined
+  [*] --> DebitReview : no clear result
+  DebitReview --> Successful : checked, money received
+  DebitReview --> Failed : checked, not received
+  Successful --> [*]
+  Failed --> [*]
+}
 
-note right of Failed
-  Booking stays Pending and
-  retry is allowed until the
-  original hold deadline.
+state "Adjustment (Refund, Reversal)" as Adjustment {
+  state "NeedsReconciliation" as AdjustmentReview
+  [*] --> Pending : refund requested
+  Pending --> Refunded : settled
+  [*] --> Reversed : payment could not be used
+  [*] --> AdjustmentReview : no clear result
+  AdjustmentReview --> Refunded : checked refund
+  AdjustmentReview --> Reversed : checked reversal
+  Refunded --> [*]
+  Reversed --> [*]
+}
+
+Debit -[dashed]-> Adjustment : linked by original_id
+
+note right of Debit
+  A refund or reversal is a separate transaction.
+  The original payment stays Successful.
+  A refund can cover part of the payment.
+end note
+note right of Adjustment
+  Reverse when the hold expired, the save failed
+  or a date change was not made.
 end note
 @enduml

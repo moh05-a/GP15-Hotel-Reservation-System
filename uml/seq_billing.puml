@@ -44,16 +44,19 @@ alt Reversal successful
     API -> DB: Save reversal (status=Reversed, linked to original)
 else Reversal failed or unknown
     PAY --> API: Failed / unknown
-    API -> DB: Mark original NeedsReconciliation
+    API -> DB: Save linked reversal (NeedsReconciliation)
 end
+note over API,DB
+  The original payment stays Successful.
+end note
 
 == Folio Creation (at check-in) ==
 
-Receptionist -> UI: Open checked-in stay
-UI -> API: Request folio (reservationId, stayId)
+Receptionist -> UI: Check in the verified guest
+UI -> API: Open folio with the new stay (stayId)
 API -> API: Check staff role and permission
 API -> FS: Create or retrieve folio
-FS -> DB: Find folio by reservation
+FS -> DB: Find folio by stay
 DB --> FS: Existing / not found
 
 alt Folio does not exist
@@ -61,9 +64,11 @@ alt Folio does not exist
     PS -> DB: Retrieve price snapshot, check-in and check-out dates
     DB --> PS: Nightly rate snapshot and dates
     PS -> PS: nights x nightly rate
-    FS -> DB: Create folio (Open) with accommodation charge,\nattach prior successful booking payments as credits
+    FS -> DB: Create folio (Open) with one line per night
     DB --> FS: Folio created
 end
+FS -> DB: Read settled payments of the reservation
+DB --> FS: Net paid (never stored as a folio line)
 FS --> API: Folio details with balance
 API --> UI: Display folio
 
@@ -76,7 +81,10 @@ API -> FS: Validate and add extra charge
 FS -> DB: Check folio is Open and requestId not already used
 DB --> FS: Folio state / duplicate check
 
-alt Folio closed, invalid quantity or price, or duplicate requestId
+alt Same requestId and same details
+    FS --> API: Existing charge (nothing added)
+    API --> UI: Display folio
+else Folio closed, invalid quantity or price,\nor requestId reused with other details
     FS --> API: Reject
     API --> UI: Display error
 else Valid
@@ -110,7 +118,12 @@ API --> UI: Display invoice, paid amount and balance due
 
 Receptionist -> UI: Record payment
 UI -> API: Submit amount, method, attemptId
-API -> API: Validate amount > 0 and attemptId not used
+API -> DB: Find payment by attemptId
+note right of API
+  An identical retry returns the first result.
+  The same attemptId with other details is refused.
+  0 < amount <= balance due.
+end note
 API -> PAY: Process simulated payment
 
 alt Payment successful
@@ -121,17 +134,25 @@ else Payment failed
     PAY --> API: Failed
     API -> DB: Save payment (Failed)
     API --> UI: Display failure
+else No clear result
+    PAY --> API: Unknown
+    API -> DB: Save payment (NeedsReconciliation)
+    API --> UI: Ask the receptionist to check it
 end
 
 == Refund ==
 
-Receptionist -> UI: Request refund (reservationId, reason)
+Receptionist -> UI: Request refund (folioId, reason)
 UI -> API: Submit refund request, requestId
 API -> API: Check staff role
-API -> PS: Determine refund eligibility
-PS -> DB: Load reservation, check-in time, payments, prior refunds
+API -> PS: Determine amount paid above the bill
+PS -> DB: Load charges, payments, prior refunds
 DB --> PS: Data
-PS -> PS: Apply cancellation policy (24 h before 14:00 check-in);\nrefundable = paid - already refunded
+PS -> PS: refundable = net paid - total
+note right of PS
+  Cancellation refunds (24-hour rule)
+  belong to Increment 6.
+end note
 
 alt Not eligible or amount is zero
     PS --> API: Refund 0.000 JOD with reason
@@ -140,7 +161,7 @@ else Eligible
     API -> PAY: Process simulated refund against original payment
     alt Refund successful
         PAY --> API: Refunded
-        API -> DB: Save refund (Successful), write audit record
+        API -> DB: Save linked refund (Refunded), write audit record
         API --> UI: Display refund confirmation
     else Refund failed
         PAY --> API: Failed / unknown
