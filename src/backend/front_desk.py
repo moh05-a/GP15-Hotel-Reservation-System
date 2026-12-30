@@ -21,6 +21,7 @@ from .billing import (
 from .core import DB, Input, audit, now, require, today
 from .housekeeping import after_checkout as release_room
 from .housekeeping import assignment_problem as room_problem
+from .housekeeping import shortages
 from .inventory import (
     Guest,
     Reservation,
@@ -168,6 +169,7 @@ def overview(db: DB):
             )
             for s, r in stays
         ],
+        shortages=shortages(db),
     )
 
 

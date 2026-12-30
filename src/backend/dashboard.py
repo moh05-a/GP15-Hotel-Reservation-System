@@ -1,7 +1,8 @@
 """Manager dashboard (FR-OP-04). Read-only.
 
 Period metrics use [start_date, end_date). Occupancy and revenue stop at tonight,
-because later nights have not happened. Room readiness is always the current state.
+because later nights have not happened. Room readiness, overdue departures and room
+shortages always show the current state.
 """
 
 import json
@@ -21,6 +22,7 @@ from .inventory import (
     Stay,
     no_show_at,
     occupied_until,
+    overdue,
 )
 from .rooms import money
 
@@ -133,6 +135,12 @@ def departures(db, start, end):
     )
 
 
+def overdue_departures(db):
+    """Guests still checked in after 12:00 on their departure date, on any earlier day."""
+    active = select(Reservation).where(Reservation.status == "CheckedIn")
+    return sum(overdue(db, booking) for booking in db.scalars(active))
+
+
 def revenue(db, start, end):
     """Earned revenue in fils before tax, from folio lines by service date.
 
@@ -180,6 +188,7 @@ def metrics(db: DB, start_date: str | None = None, end_date: str | None = None):
         eligible_room_nights=len(usable),
         expected_arrivals=arrivals(db, start, end),
         expected_departures=departures(db, start, end),
+        overdue_departures=overdue_departures(db),
         recognized_revenue=None if earned is None else money(earned),
         room_readiness=readiness(db),
         room_shortages=shortages(db),

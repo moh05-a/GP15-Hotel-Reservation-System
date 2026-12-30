@@ -21,6 +21,7 @@
 | **Expected departures** | `CheckedIn` stays whose reservation has `check_out_date` in the period | `Stay`, `Reservation` | Selected period |
 | **Earned revenue** | Accommodation + extras − credits, from folio lines dated in the period | `FolioCharge`, `Folio`, `Stay` | Selected period |
 | **Room readiness** | Number of active rooms in each current condition | `Room`, `Stay` | **Now**, not affected by the date filter |
+| **Overdue departures** | Guests still checked in after 12:00 on their departure date, whatever that date was | `Reservation` | **Now**, not affected by the date filter |
 
 ### Occupancy
 
@@ -31,7 +32,7 @@
 
 ### Expected arrivals and departures
 
-These count what is **still expected**. A reservation leaves the arrivals count once the guest checks in, and a stay leaves the departures count once the guest checks out. They are not historical totals.
+These count what is **still expected**. A reservation leaves the arrivals count once the guest checks in, and a stay leaves the departures count once the guest checks out. They are not historical totals. Expected departures covers planned dates in the period only, so a guest who was due on an earlier day appears in **overdue departures** instead.
 
 ## 3. Earned revenue and advance payments
 
@@ -71,7 +72,9 @@ This is a display rule only. It does not add `Occupied` to the room fields. The 
 
 `recognized_revenue` is the earned revenue defined in Section 3. The field name is unchanged from the first version. The response also returns the period and the two room-night counts behind the rate. A period is limited to 366 nights.
 
-**Connection to billing.** The dashboard uses `earned_lines(db, start, end)` from `billing.py`, which returns `(kind, amount)` for each folio line dated in `[start, end)`, with positive amounts in fils. `recognized_revenue` is `null` only for a period that has not started. `room_shortages` lists room types whose bookings need more rooms than are usable.
+**Connection to billing.** The dashboard uses `earned_lines(db, start, end)` from `billing.py`, which returns `(kind, amount)` for each folio line dated in `[start, end)`, with positive amounts in fils. `recognized_revenue` is `null` only for a period that has not started. `room_shortages` lists room types whose bookings need more rooms than are usable. `overdue_departures` is the current number of overdue guests.
+
+**Room history.** The manager can choose a room on the dashboard and read its history. It uses `GET /api/housekeeping/{room}/history` from Increment 9 and is read-only.
 
 ## 6. UC-OP-02 — View operations dashboard
 
@@ -95,7 +98,6 @@ This is a display rule only. It does not add `Occupied` to the room fields. The 
 | Revenue | Confirm the pre-tax figure and the rule about future-dated lines | Mohammad |
 | Non-refunded bookings | Whether a payment kept after a late cancellation or `NoShow` counts as revenue. It has no stay or folio, so this design does not count it | Yousef, Mohammad |
 | Readiness order | Confirm the display order in Section 4 | Mohammad |
-| Overdue guests | Expected departures covers planned dates in the period only. A guest due on an earlier date is not in today's count. A separate figure can be added | Mohammad |
 | Error codes | v0.10.0 returns `400` for an unreadable date. Other modules use `422` | Anas |
 
 The implementation is in `src/backend/dashboard.py` and `src/frontend/src/Dashboard.jsx`. Results are in [testing.md](testing.md).

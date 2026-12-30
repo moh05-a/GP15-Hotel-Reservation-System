@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { CalendarDays, RefreshCw } from "lucide-react";
+import { CalendarDays, History, RefreshCw } from "lucide-react";
 import { api, fields, plus } from "./api";
+import RoomHistory from "./RoomHistory";
 
 const readiness = [
   ["inspected", "Inspected"],
@@ -26,7 +27,9 @@ function Metric({ name, value, note }) {
 }
 
 export default function Dashboard({ run }) {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(null),
+    [rooms, setRooms] = useState([]),
+    [log, setLog] = useState(null);
   const show = (start, end) =>
     run(async () =>
       setData(
@@ -47,8 +50,19 @@ export default function Dashboard({ run }) {
       );
     });
   useEffect(() => {
-    showToday();
+    run(async () => {
+      setData(await api("dashboard/metrics"));
+      setRooms((await api("rooms")).rooms);
+    });
   }, []);
+  function openHistory(e) {
+    e.preventDefault();
+    const room = rooms.find((r) => r.id === Number(fields(e).room));
+    run(async () => {
+      const d = await api(`housekeeping/${room.id}/history`);
+      setLog({ number: room.number, ...d });
+    });
+  }
   function choose(e) {
     e.preventDefault();
     const f = fields(e);
@@ -161,7 +175,33 @@ export default function Dashboard({ run }) {
                 </div>
               ))}
             </div>
+            <p>
+              <b>Overdue departures: {data.overdue_departures}.</b> Guests still
+              checked in after 12:00 on their departure date.
+            </p>
           </div>
+          <form
+            className="card row"
+            style={{ alignItems: "end" }}
+            onSubmit={openHistory}
+          >
+            <label>
+              Room history
+              <select name="room" required>
+                <option value="">Choose a room</option>
+                {rooms.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.number}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="alt">
+              <History />
+              Show history
+            </button>
+          </form>
+          {log && <RoomHistory log={log} close={() => setLog(null)} />}
         </>
       )}
     </section>

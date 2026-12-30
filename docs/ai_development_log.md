@@ -131,7 +131,9 @@
   frontend build, browser check and a manual tally passed.
 - Integration with v0.1.0–v0.9.0: Claude corrected the findings of a
   teammate's review. Occupancy starts at the recorded check-in, revenue comes
-  from real folio lines and an extreme date returns 400.
+  from real folio lines and an extreme date returns 400. It also added the
+  optional items: a front desk shortage warning, room history for the manager
+  and overdue departures.
   143 automated tests and the frontend build passed.
 - Student verification: 41 tests and the build passed on the student's Mac
   before integration. The integrated version is pending.

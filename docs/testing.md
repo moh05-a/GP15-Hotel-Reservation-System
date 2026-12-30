@@ -264,8 +264,8 @@ Environment: Linux, Python 3.13.18, Node 22.24.0. Full suite with v0.1.0–v0.9.
 | `test_dashboard_changes_nothing` | API / data integration | No audit or history rows are added. | Pass |
 | `test_late_arrival_does_not_change_the_past` | System, through the API | A guest booked for 10 June who checks in on 11 June does not occupy 10 June. The booked night is still charged. | Pass |
 | `test_revenue_follows_the_folio` | System, through the API | A paid booking earns 0.000 before check-in, 89.000 for the first night, 92.500 after two extras and a credit, and 181.500 with the second night. Another payment changes nothing. | Pass |
-| `test_early_and_overdue_departures` | System, through the API | A guest still in the room after 12:00 on the departure date occupies tonight. After check-out the night is free and the room is Dirty. | Pass |
-| `test_manager_sees_a_room_shortage` | System, through the API | Blocking a booked room shows the shortage on the dashboard. | Pass |
+| `test_early_and_overdue_departures` | System, through the API | A guest still in the room after 12:00 on the departure date occupies tonight and is counted as overdue, also on the next day. After check-out the night is free and the room is Dirty. | Pass |
+| `test_manager_and_front_desk_see_a_shortage` | System, through the API | Blocking a booked room shows the shortage on the dashboard and the front desk until the room returns. The manager can read the reason in the room history and is refused a change. | Pass |
 
 **Independent tally of a sample week.** Records written directly to a temporary database, 24 to 31 December 2026, six usable rooms.
 
@@ -280,7 +280,7 @@ The dashboard showed 8 of 42 and 19%, with two expected arrivals and one expecte
 
 **Browser check by the agent (Chromium).** The Dashboard link appears for the manager only. Today, last seven nights, a chosen period and the invalid-period message worked. On the integrated version every navigation page opened for the receptionist, housekeeping and manager. No page errors, and no sideways scrolling at 390 px.
 
-**Peer review.** A teammate's review on 31 December 2026 found that a late arrival changed past occupancy, that two revenue tests failed with real billing, and that the date 9999-12-31 returned 503. All three were corrected. The late-arrival test fails on the old code and passes on the new code.
+**Peer review.** A teammate's review on 31 December 2026 found that a late arrival changed past occupancy, that two revenue tests failed with real billing, and that the date 9999-12-31 returned 503. All three were corrected. The late-arrival test fails on the old code and passes on the new code. The optional improvements were added too: the shortage warning on the front desk, room history for the manager and overdue departures. The agent opened all three in Chromium with no page errors and no sideways scrolling at 390 px.
 
 ### Student verification — v0.10.0
 
