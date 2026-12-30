@@ -70,11 +70,11 @@ Links each requirement in [requirements.md](requirements.md) to its use case, de
 
 | Requirement | Use case | Design | Increment | Module | Check | Status |
 |---|---|---|---|---|---|---|
-| FR-BL-01 | UC-CI-01, UC-BL-01 | [billing_rules.md](billing_rules.md), [class_billing.puml](../uml/class_billing.puml) | 8 | `billing.py`, `Billing.jsx` | Two nights at 40.000 give 80.000 JOD | Planned |
-| FR-BL-02 | UC-BL-02 | [billing_rules.md](billing_rules.md), [erd_billing.drawio](../uml/erd_billing.drawio) | 8 | `billing.py`, `Billing.jsx` | A repeated request adds one line; a closed folio refuses charges | Planned |
-| FR-BL-03 | UC-BL-01, UC-BL-03 | [billing_rules.md](billing_rules.md), [class_billing.puml](../uml/class_billing.puml) | 8 | `billing.py`, `Billing.jsx` | Compare subtotal, tax and total with a manual calculation | Planned |
-| FR-BL-04 | UC-BL-03 | [billing_rules.md](billing_rules.md), [seq_billing.puml](../uml/seq_billing.puml) | 8 | `billing.py`, `Billing.jsx` | Invoice lines are correct and an issued invoice never changes | Planned |
-| FR-BL-05 | UC-RS-02, UC-BL-04 | [billing_rules.md](billing_rules.md), [state_payment.puml](../uml/uml/state_payment.puml) | 5, 8 | `billing.py`, `Billing.jsx` | Decline, late success, reversal, refund and repeated request | Planned |
+| FR-BL-01 | UC-CI-01, UC-BL-01 | [billing_rules.md](billing_rules.md), [class_billing.puml](../uml/class_billing.puml) | 8 | `billing.py`, `Billing.jsx` | Two nights at 40.000 give 80.000 JOD | Tested locally; peer review pending |
+| FR-BL-02 | UC-BL-02 | [billing_rules.md](billing_rules.md), [erd_billing.drawio](../uml/erd_billing.drawio) | 8 | `billing.py`, `Billing.jsx` | A repeated request adds one line; a closed folio refuses charges | Tested locally; peer review pending |
+| FR-BL-03 | UC-BL-01, UC-BL-03 | [billing_rules.md](billing_rules.md), [class_billing.puml](../uml/class_billing.puml) | 8 | `billing.py`, `Billing.jsx` | Compare subtotal, tax and total with a manual calculation | Tested locally; tax rate approval pending |
+| FR-BL-04 | UC-BL-03 | [billing_rules.md](billing_rules.md), [seq_billing.puml](../uml/seq_billing.puml) | 8 | `billing.py`, `Billing.jsx` | Invoice lines are correct and an issued invoice never changes | Tested locally; peer review pending |
+| FR-BL-05 | UC-RS-02, UC-BL-04 | [billing_rules.md](billing_rules.md), [state_payment.puml](../uml/uml/state_payment.puml) | 5, 8 | `payments.py`, `billing.py`, `Billing.jsx` | Decline, late success, reversal, refund and repeated request | Tested locally; peer review pending |
 
 ## Housekeeping — v0.9.0 · Zein A. Sunoqrot
 
