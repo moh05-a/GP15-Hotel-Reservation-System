@@ -100,3 +100,4 @@ This plan uses the requirement IDs in `docs/requirements.md` and the account-fre
 | Version | Owner | Scope | Status |
 |---|---|---|---|
 | v0.1.0 | Anas Alseddah | Staff access and application setup | Implemented and tested locally; peer review pending |
+| v0.7.0 | Mohammad Ameerah | Arrival and departure | Implemented and tested with temporary tables; integration with v0.2.0–v0.6.0 and peer review pending |
