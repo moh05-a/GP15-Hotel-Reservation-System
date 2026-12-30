@@ -162,7 +162,7 @@ export default function Booking({ run, user }) {
                 Continuing reserves one room of this type for five minutes. Your
                 final price appears before payment.
               </p>
-              <button>Hold for 5 minutes</button>
+              <button>Go to payment</button>
             </form>
           ) : (
             <div className="card stack">
@@ -173,7 +173,34 @@ export default function Booking({ run, user }) {
                   setNote("Hold expired. Please choose a room again.");
                 }}
               />
-              <p>Simulated payment only. No card details required.</p>
+              <h3>Payment details</h3>
+
+<p>
+  Demo payment card. No real card details are required
+  and no money will be charged.
+</p>
+
+<label>
+  Cardholder name
+  <input value="Demo Guest" readOnly />
+</label>
+
+<label>
+  Test card number
+  <input value="•••• •••• •••• 4242" readOnly />
+</label>
+
+<div className="row">
+  <label>
+    Expiry date
+    <input value="12/30" readOnly />
+  </label>
+
+  <label>
+    Security code
+    <input value="•••" readOnly />
+  </label>
+</div>
               <button onClick={() => pay("approve")}>
                 Pay {hold.total} JOD
               </button>
