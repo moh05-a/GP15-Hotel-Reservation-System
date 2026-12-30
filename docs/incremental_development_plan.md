@@ -105,3 +105,4 @@ This plan uses the requirement IDs in `docs/requirements.md` and the account-fre
 | v0.1.0 | Anas Alseddah | Staff access and application setup | Merged and tagged |
 | v0.2.0 | Anas Alseddah | Rooms and rates | Merged and tagged |
 | v0.3.0 | Anas Alseddah | Availability search | Implemented and tested locally; peer review pending |
+| v0.4.0 | Yousef Taha | Guest records and history | Implemented and tested locally; integration PR pending |

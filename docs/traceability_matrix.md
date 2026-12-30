@@ -36,10 +36,10 @@ Links each requirement in [requirements.md](requirements.md) to its use case, de
 
 | Requirement | Use case | Design | Increment | Module | Check | Status |
 |---|---|---|---|---|---|---|
-| FR-GS-01 | UC-RS-01, UC-GS-05 | [use_cases_guest.md](use_cases_guest.md), [erd_guest.drawio](../uml/erd_guest.drawio) | 4 | `guests.py`, `Guests.jsx` | Every reservation has one guest record and needs no account | Planned |
-| FR-GS-02 | UC-GS-02, UC-GS-03 | [use_cases_guest.md](use_cases_guest.md), [class_guest.puml](../uml/class_guest.puml) | 4 | `guests.py`, `Guests.jsx` | Staff edits persist; a booking code cannot open a profile | Planned |
-| FR-GS-03 | UC-GS-01, UC-GS-05, UC-GS-06 | [use_cases_guest.md](use_cases_guest.md), [use_case_guest.puml](../uml/use_case_guest.puml) | 4 | `guests.py`, `Guests.jsx` | Two guests with one name stay separate until verified | Planned |
-| FR-GS-04 | UC-GS-04 | [use_cases_guest.md](use_cases_guest.md), [erd_guest.drawio](../uml/erd_guest.drawio) | 4 | `guests.py`, `Guests.jsx` | History shows only the verified guest’s bookings and stays | Planned |
+| FR-GS-01 | UC-RS-01, UC-GS-05 | [use_cases_guest.md](use_cases_guest.md), [erd_guest.drawio](../uml/erd_guest.drawio) | 4 | `guests.py`, `Guests.jsx` | Every reservation has one guest record and needs no account | 	Partially verified; booking integration  |
+| FR-GS-02 | UC-GS-02, UC-GS-03 | [use_cases_guest.md](use_cases_guest.md), [class_guest.puml](../uml/class_guest.puml) | 4 | `guests.py`, `Guests.jsx` | Staff edits persist; a booking code cannot open a profile | 	Tested locally; booking-code isolation pending |
+| FR-GS-03 | UC-GS-01, UC-GS-05, UC-GS-06 | [use_cases_guest.md](use_cases_guest.md), [use_case_guest.puml](../uml/use_case_guest.puml) | 4 | `guests.py`, `Guests.jsx` | Two guests with one name stay separate until verified | 	Tested locally |
+| FR-GS-04 | UC-GS-04 | [use_cases_guest.md](use_cases_guest.md), [erd_guest.drawio](../uml/erd_guest.drawio) | 4 | `guests.py`, `Guests.jsx` | History shows only the verified guest’s bookings and stays | 	Tested locally using synthetic stay records |
 
 ## Reservation creation — v0.5.0 · Yousef Taha
 
