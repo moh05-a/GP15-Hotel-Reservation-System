@@ -85,3 +85,22 @@ Peer review and booking integration remain pending.
 - Access control and verified linking: Passed in automated tests
 - Stay history: Verified using synthetic test records
 - Peer review: Pending
+
+
+### Student verification — v0.5.0
+
+- Owner: Yousef Taha
+- Environment: Windows, Python 3.12.10, Node.js 26.15.1
+- Booking tests: 7 passed, 1 warning in 4.59s
+- Full automated suite: 19 passed, 1 warning in 11.64s
+- Final Vite production build: Passed in 2.32s
+- Database initialization: Passed
+- Manual browser verification: Room search, guest details,
+  five-minute hold and successful simulated booking confirmation.
+- Booking reference and secret code issuance: Passed
+- Automated verification: Fixed hold expiry, payment retries,
+  hold release, concurrent booking attempts, duplicate payments,
+  transaction recovery and secret hashing.
+- UI refinement: Added read-only demonstration card details
+  and renamed the hold button to Go to payment.
+- Peer review: Pending

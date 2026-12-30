@@ -51,3 +51,17 @@
   Production build, guest creation, search and contact updates passed.
 - History and linking tests use synthetic reservation and stay records.
 - Peer review and publication: Pending.
+
+## v0.5.0 — Reservation Creation and Simulated Payments
+
+- Owner: Yousef Taha
+- Agent: OpenAI Codex
+- Prompt: [Implementation prompt](../prompts/v0.5.0-implementation.md)
+- Implementation: Reservation holds, simulated payments,
+  expiry management, payment recovery and booking interface.
+- Student verification: Nineteen automated tests passed.
+  Production build and successful browser booking passed.
+- Student-requested UI refinement: Added read-only demo card
+  details and changed the button label to Go to payment.
+- No real card data is collected, transmitted or stored.
+- Peer review and publication: Pending.

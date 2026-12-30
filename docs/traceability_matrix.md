@@ -36,7 +36,7 @@ Links each requirement in [requirements.md](requirements.md) to its use case, de
 
 | Requirement | Use case | Design | Increment | Module | Check | Status |
 |---|---|---|---|---|---|---|
-| FR-GS-01 | UC-RS-01, UC-GS-05 | [use_cases_guest.md](use_cases_guest.md), [erd_guest.drawio](../uml/erd_guest.drawio) | 4 | `guests.py`, `Guests.jsx` | Every reservation has one guest record and needs no account | 	Partially verified; booking integration  |
+| FR-GS-01 | UC-RS-01, UC-GS-05 | [use_cases_guest.md](use_cases_guest.md), [erd_guest.drawio](../uml/erd_guest.drawio) | 4 | `guests.py`, `Guests.jsx` | Every reservation has one guest record and needs no account | Tested locally; account-free booking verified |
 | FR-GS-02 | UC-GS-02, UC-GS-03 | [use_cases_guest.md](use_cases_guest.md), [class_guest.puml](../uml/class_guest.puml) | 4 | `guests.py`, `Guests.jsx` | Staff edits persist; a booking code cannot open a profile | 	Tested locally; booking-code isolation pending |
 | FR-GS-03 | UC-GS-01, UC-GS-05, UC-GS-06 | [use_cases_guest.md](use_cases_guest.md), [use_case_guest.puml](../uml/use_case_guest.puml) | 4 | `guests.py`, `Guests.jsx` | Two guests with one name stay separate until verified | 	Tested locally |
 | FR-GS-04 | UC-GS-04 | [use_cases_guest.md](use_cases_guest.md), [erd_guest.drawio](../uml/erd_guest.drawio) | 4 | `guests.py`, `Guests.jsx` | History shows only the verified guest’s bookings and stays | 	Tested locally using synthetic stay records |
@@ -45,9 +45,9 @@ Links each requirement in [requirements.md](requirements.md) to its use case, de
 
 | Requirement | Use case | Design | Increment | Module | Check | Status |
 |---|---|---|---|---|---|---|
-| FR-RS-01 | UC-RS-01 | [booking_rules.md](booking_rules.md), [use_case_booking.puml](../uml/use_case_booking.puml) | 5 | `booking.py`, `Booking.jsx` | A repeated request creates one five-minute hold and no room assignment | Planned |
-| FR-RS-02 | UC-RS-02 | [booking_rules.md](booking_rules.md), [seq_booking.puml](../uml/seq_booking.puml) | 5 | `booking.py`, `Booking.jsx` | A decline keeps the deadline; the code is shown once, after commit | Planned |
-| FR-RS-03 | UC-RS-01, UC-RS-02, UC-RS-03, UC-RS-07 | [booking_rules.md](booking_rules.md), [state_reservation.puml](../uml/state_reservation.puml) | 5 | `booking.py`, `Booking.jsx` | Two simultaneous requests for the last unit: at most one wins | Planned |
+| FR-RS-01 | UC-RS-01 | [booking_rules.md](booking_rules.md), [use_case_booking.puml](../uml/use_case_booking.puml) | 5 | `booking.py`, `Booking.jsx` | A repeated request creates one five-minute hold and no room assignment | Tested locally |
+| FR-RS-02 | UC-RS-02 | [booking_rules.md](booking_rules.md), [seq_booking.puml](../uml/seq_booking.puml) | 5 | `booking.py`, `Booking.jsx` | A decline keeps the deadline; the code is shown once, after commit | Tested locally |
+| FR-RS-03 | UC-RS-01, UC-RS-02, UC-RS-03, UC-RS-07 | [booking_rules.md](booking_rules.md), [state_reservation.puml](../uml/state_reservation.puml) | 5 | `booking.py`, `Booking.jsx` | Two simultaneous requests for the last unit: at most one wins | Tested locally |
 
 ## Booking management — v0.6.0 · Yousef Taha
 
@@ -94,11 +94,11 @@ Links each requirement in [requirements.md](requirements.md) to its use case, de
 
 | Requirement | Use case | Design | Increment | Module | Check | Status |
 |---|---|---|---|---|---|---|
-| NFR-01 | UC-RS-01, UC-RS-02, UC-CI-01 | [booking_rules.md](booking_rules.md), [class_domain.puml](../uml/class_domain.puml) | 5, 7 | `booking.py`, `front_desk.py` | Competing holds and room assignments have at most one winner | Planned |
+| NFR-01 | UC-RS-01, UC-RS-02, UC-CI-01 | [booking_rules.md](booking_rules.md), [class_domain.puml](../uml/class_domain.puml) | 5, 7 | `booking.py`, `front_desk.py` | Competing holds and room assignments have at most one winner | Partially verified; booking concurrency tested, front-desk integration pending |
 | NFR-02 | UC-AV-01, UC-RS-04 | [availability_design.md](availability_design.md), [seq_availability.puml](../uml/seq_availability.puml) | 3, 6 | `availability.py`, `booking_changes.py` | Time search and lookup against the two-second target, once the workload is agreed | Partially verified — search benchmark passed; booking lookup pending |
-| NFR-03 | UC-AU-01 to 03, UC-RS-02, UC-RS-04 | [staff_auth_design.md](staff_auth_design.md), [class_staff.puml](../uml/class_staff.puml) | 1, 5, 6 | `src/backend/auth.py`, `src/backend/core.py`; later `booking.py`, `booking_changes.py` | Password hashing and session security; later booking codes and attempt limits | Partially verified |
+| NFR-03 | UC-AU-01 to 03, UC-RS-02, UC-RS-04 | [staff_auth_design.md](staff_auth_design.md), [class_staff.puml](../uml/class_staff.puml) | 1, 5, 6 | `src/backend/auth.py`, `src/backend/core.py`; later `booking.py`, `booking_changes.py` | Password hashing and session security; later booking codes and attempt limits | Partially verified; booking code hashing and attempt limits tested |
 | NFR-04 | UC-RS-05, UC-CI-01, UC-CI-02, UC-BL-04, UC-OP-01 | [staff_auth_design.md](staff_auth_design.md), [erd_hotel.drawio](../uml/erd_hotel.drawio), [design_v0.9.0_housekeeping.md](design_v0.9.0_housekeeping.md) | 1–10 | `src/backend/core.py` and each feature module | Trace a booking change, payment and room change to its actor, time and outcome | Planned |
-| NFR-05 | UC-AV-01, UC-RS-01, UC-RS-02, UC-CI-01, UC-OP-01 | [use_case_booking.puml](../uml/use_case_booking.puml), [use_case_operations.puml](../uml/use_case_operations.puml) | 1–10 | React screens | Complete guest and staff tasks in the browser without guest registration | Planned |
+| NFR-05 | UC-AV-01, UC-RS-01, UC-RS-02, UC-CI-01, UC-OP-01 | [use_case_booking.puml](../uml/use_case_booking.puml), [use_case_operations.puml](../uml/use_case_operations.puml) | 1–10 | React screens | Complete guest and staff tasks in the browser without guest registration | Partially verified; account-free search and booking demonstrated |
 | NFR-06 | Scenario: teammate starts from a clean clone | [setup.md](setup.md), [deployment.puml](../uml/deployment.puml) | 1, final | [setup.md](setup.md) | Successful local setup | Locally verified |
 
 ## Where the use cases are defined
