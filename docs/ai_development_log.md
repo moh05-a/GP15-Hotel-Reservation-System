@@ -9,6 +9,45 @@
   production build passed, and browser tests passed.
 - Correction: Reconciled the .gitignore changes with
   the existing repository.
-- Peer review and publication: Pending.
+-Merged via PR #22 and tagged v0.1.0.
 - Design decision requiring review: Integer identifiers
   versus UUID identifiers in Phase 1.
+  ## v0.2.0 — Rooms and Rates
+
+- Owner: Anas Alseddah
+- Agent: OpenAI Codex
+- Prompt: [Implementation prompt](../prompts/v0.2.0-implementation.md)
+- Implementation: Room inventory models, management API,
+  manager interface and validation.
+- Student verification: Eight automated tests passed.
+  Frontend build and browser tests passed.
+- Documentation: Preserved existing Phase 1 documentation
+  and reconciled conflicting documentation patches manually.
+- Peer review and publication: Pending.
+## v0.3.0 — Availability Search
+
+- Owner: Anas Alseddah
+- Agent: OpenAI Codex
+- Prompt: [Implementation prompt](../prompts/v0.3.0-implementation.md)
+- Implementation: Public availability search, date validation,
+  nightly inventory calculations and React search interface.
+- Student verification: Ten automated tests passed.
+  Production build and browser tests passed.
+- Performance: 100 measured requests, median 84.00 ms,
+  p95 104.46 ms and maximum 111.62 ms.
+- Documentation: Reconciled shared documentation manually
+  while preserving previous team contributions.
+- Peer review, booking integration and publication: Pending.
+
+## v0.4.0 — Guest Records and History
+
+- Owner: Yousef Taha
+- Agent: OpenAI Codex
+- Prompt: [Implementation prompt](../prompts/v0.4.0-implementation.md)
+- Implementation: Guest management API, private guest directory,
+  contact updates, verified linking and history.
+- Correction: Registered the guest API and frontend page after PR #25.
+- Student verification: Twelve automated tests passed.
+  Production build, guest creation, search and contact updates passed.
+- History and linking tests use synthetic reservation and stay records.
+- Peer review and publication: Pending.

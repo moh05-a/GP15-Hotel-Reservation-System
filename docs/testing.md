@@ -31,3 +31,57 @@ FR-AU-01–03 · NFR-03, 06 · `python -m pytest -q tests/test_auth.py`
 - Staff login, logout and role identification: Passed
 - Invalid credentials rejection: Passed
 - Peer review: Pending
+### Student verification — v0.2.0
+
+- Owner: Anas Alseddah
+- Environment: Windows, Python 3.12.10, Node.js 26.15.1
+- Automated tests: 8 passed, 1 warning in 2.65s
+- Vite production build: Passed in 3.16s
+- Database initialization: Passed
+- Room type and rate management: Passed
+- Physical room creation and deactivation: Passed
+- Duplicate room number rejection: Passed
+- Receptionist and housekeeping read-only access: Passed
+- Peer review: Pending
+### Student verification — v0.3.0
+
+- Owner: Anas Alseddah
+- Environment: Windows, Python 3.12.10, Node.js 26.15.1
+- Automated tests: 10 passed, 1 warning in 3.38s
+- Vite production build: Passed in 2.21s
+- Database initialization: Passed
+- Public availability search: Passed
+- Room type and guest count filtering: Passed
+- Date validation: Passed
+- Available room quantities and pricing: Passed
+- Staff authentication and room management regression: Passed
+
+#### Availability performance benchmark
+
+Command: `python -m tests.measure`
+
+| Metric | Result |
+|---|---:|
+| Measured requests | 100 |
+| Median response time | 84.00 ms |
+| 95th percentile | 104.46 ms |
+| Maximum response time | 111.62 ms |
+
+All measured search requests completed within the
+two-second target under the synthetic benchmark conditions.
+
+Peer review and booking integration remain pending.
+
+### Student verification — v0.4.0
+
+- Owner: Yousef Taha
+- Environment: Windows, Python 3.12.10, Node.js 26.15.1
+- Guest records tests: 2 passed in 1.18s
+- Full automated suite: 12 passed, 1 warning in 4.43s
+- Vite production build: Passed in 1.81s
+- Database initialization: Passed
+- Guest creation and search: Passed
+- Guest contact updates: Passed
+- Access control and verified linking: Passed in automated tests
+- Stay history: Verified using synthetic test records
+- Peer review: Pending

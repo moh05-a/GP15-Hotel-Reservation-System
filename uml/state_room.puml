@@ -1,35 +1,42 @@
-@startuml
-title Room Housekeeping & Operational State Machine (v0.9.0)
+@startuml state_room
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam ArrowColor #24556C
+skinparam noteBackgroundColor #FFF6DF
+skinparam noteBorderColor #C28B30
+skinparam stateBackgroundColor #E6F3F3
+skinparam stateBorderColor #286577
+skinparam ranksep 60
+skinparam nodesep 70
+hide empty description
+title Increment 9 - Room Conditions (two independent fields)
 
-[*] --> Inspected : Room created & verified\n(is_active = true)
+state "Room" as Room {
+  state "cleaning_status" as C {
+    [*] --> Dirty : new room (proposed)
+    Dirty --> Clean : cleaned
+    Clean --> Inspected : check passed\n(authority open)
+    Clean --> Dirty : failed check, check-out\nor block cleared
+    Inspected --> Dirty : check-out or\nblock cleared
+  }
+  --
+  state "operational_status" as O {
+    [*] --> InService : new room (proposed)
+    InService --> OutOfOrder : block\n[room free, reason given]
+    OutOfOrder --> InService : clear block\n/ cleaning becomes Dirty
+  }
+}
 
-state "Dirty" as Dirty : Needs cleaning\nNot eligible for assignment
-state "Clean" as Clean : Cleaned by housekeeping\nAwaiting supervisor inspection\nNot eligible for assignment
-state "Inspected" as Inspected : Verified ready\nEligible for guest assignment (FR-OP-03)
-state "Occupied" as Occupied : Active stay (CheckedIn)\nRoom locked from reassignment
-state "Out-of-Order" as OOO : Maintenance / unavailable\nExcluded from immediate check-in
-
-Dirty --> Clean : markClean()\n[Housekeeping Staff]
-Clean --> Inspected : markInspected()\n[Supervisor / Manager]
-Clean --> Dirty : Failed inspection / Re-soiled\n[Supervisor / Housekeeping]
-
-Inspected --> Occupied : Guest checks in\n[Front Desk: Inspected & active only]
-Occupied --> Dirty : Guest checks out\n[System Auto-Transition]
-
-Dirty --> OOO : markOutOfOrder(reason)\n[Manager / Maintenance]
-Clean --> OOO : markOutOfOrder(reason)\n[Manager / Maintenance]
-Inspected --> OOO : markOutOfOrder(reason)\n[Manager / Maintenance]
-
-OOO --> Dirty : resolveMaintenance()\n[Must be cleaned & inspected before reuse]
-
-Inspected --> [*] : deactivateRoom()\n[is_active = false]
-Dirty --> [*] : deactivateRoom()\n[is_active = false]
-OOO --> [*] : deactivateRoom()\n[is_active = false]
-
-note right of Inspected
-  Assignment Rule (FR-OP-03):
-  Only rooms in Inspected state
-  with is_active = true and no
-  overlapping stay can be assigned.
+note bottom of Room
+  Manual changes: Housekeeping Staff only, on an active room.
+  Proposed: cleaning changes need an InService, free room.
+  Check-out sets Dirty automatically (SYSTEM).
+  A room can be Clean and OutOfOrder together.
+  Occupied is not a room status. It comes from a CheckedIn stay.
+  ....
+  Assignment (FR-OP-03): reserved type, active, InService, free and ready.
+  Proposed: ready means Inspected. Whether Clean is enough is open.
+  Every accepted change adds a RoomStatusHistory record.
 end note
 @enduml

@@ -1,31 +1,31 @@
 # Group 15 — Hotel Reservation System
 ## Incremental Development Plan
 
-This plan uses the requirement IDs in `docs/requirements.md` and the account-free guest-booking model in `docs/project_description.md`. Each capability has a **design checkpoint** (`-design`) followed by a **tested working checkpoint**. Design/source paths below are planned repository paths and must be updated if file names change.
+This plan uses the requirement IDs in `docs/requirements.md` and the account-free guest-booking model in `docs/project_description.md`. Each capability has a **design checkpoint** (`-design`) followed by a **tested working checkpoint**. Design paths link to files on `main`; working-version modules are planned until their row in the progress table below says otherwise. The ten design tags stay unchanged. The [traceability matrix](traceability_matrix.md) lists the use case, design, module and check for each requirement.
 
 **Team ownership:** Anas Alseddah — Increments 1–3; Yousef Taha — 4–6; Mohammad Ameerah — 7–8; Zein A. Sunoqrot — 9–10. All participate in final integration.
 
 | Version | Type | Capability / Scope | Deliverable / Evidence | Requirements / Design Links |
 |---|---|---|---|---|
-| `v0.1.0-design` | Design | Foundation; **staff** authentication and roles (**no guest accounts**) | C4 context/container, architecture and staff-access design | `FR-AU-01–03`, `NFR-03`, `NFR-06`; `docs/architecture.md`, `uml/seq_auth.puml` |
+| `v0.1.0-design` | Design | Foundation; **staff** authentication and roles (**no guest accounts**) | C4 context/container, architecture and staff-access design | `FR-AU-01–03`, `NFR-03`, `NFR-06`; `docs/architecture.md`, `docs/staff_auth_design.md`, `uml/class_staff.puml`, `uml/erd_hotel.drawio`, `uml/seq_auth.puml`, `uml/use_case_staff.puml` |
 | `v0.1.0` | Working | Runnable web/backend/database; staff login/logout and role checks | Setup instructions, auth interface/API and tests | `FR-AU-01–03`, `NFR-03`, `NFR-06`; auth modules/tests |
-| `v0.2.0-design` | Design | Room types, physical rooms, capacity and rates | Class diagram, ERD, validation and room-state rules | `FR-RM-01–05`; `uml/class_domain.puml`, `uml/erd_hotel.drawio` |
+| `v0.2.0-design` | Design | Room types, physical rooms, capacity and rates | Class diagram, ERD, validation and room-state rules | `FR-RM-01–05`; `docs/room_management_design.md`, `uml/class_rooms.puml`, `uml/erd_rooms.drawio` |
 | `v0.2.0` | Working | Room and rate management | Manager UI/API and CRUD/validation tests | `FR-RM-01–05`; room modules/tests |
-| `v0.3.0-design` | Design | Availability including unexpired Pending holds | Search sequence, date, expiry-aware hold and room rules | `FR-AV-01–03`, `NFR-02`; `uml/seq_availability.puml` |
+| `v0.3.0-design` | Design | Availability including unexpired Pending holds | Search sequence, date, expiry-aware hold and room rules | `FR-AV-01–03`, `NFR-02`; `docs/availability_design.md`, `docs/availability_scenarios.md`, `uml/seq_availability.puml` |
 | `v0.3.0` | Working | Room-type availability accounting for active Pending holds | Search UI/API, availability/expiry tests | `FR-AV-01–03`, `NFR-02`; availability modules/tests |
-| `v0.4.0-design` | Design | **Guest records without login accounts**; returning-guest matching and staff history | Guest model, ERD and identity-linking rules | `FR-GS-01–04`; `uml/class_domain.puml`, `uml/erd_hotel.drawio` |
+| `v0.4.0-design` | Design | **Guest records without login accounts**; returning-guest matching and staff history | Guest model, ERD and identity-linking rules | `FR-GS-01–04`; `docs/use_cases_guest.md`, `uml/class_guest.puml`, `uml/class_domain.puml`, `uml/erd_guest.drawio` |
 | `v0.4.0` | Working | Guest profiles, authorized search and linked stay history | Guest UI/API, persistence, linking and access tests | `FR-GS-01–04`; guest modules/tests |
-| `v0.5.0-design` | Design | Account-free booking with five-minute Pending hold and mandatory simulated payment | Sequence, state, rules and concurrency design | `FR-RS-01–03`, `NFR-01`, `NFR-03`; `docs/booking_rules.md`, `uml/seq_booking.puml`, `uml/state_reservation.puml` |
+| `v0.5.0-design` | Design | Account-free booking with five-minute Pending hold and mandatory simulated payment | Sequence, state, rules and concurrency design | `FR-RS-01–03`, `NFR-01`, `NFR-03`; `docs/booking_rules.md`, `uml/use_case_booking.puml`, `uml/seq_booking.puml`, `uml/state_reservation.puml` |
 | `v0.5.0` | Working | Confirm after successful simulated payment; expire holds and issue reference/secret | Booking UI/API, five-minute hold, retry, expiry, code-hash and concurrency tests | `FR-RS-01–03`, `NFR-01`, `NFR-03`; booking modules/tests |
-| `v0.6.0-design` | Design | Secure single-booking access, modification and cancellation with 24-hour refund policy | Access, state, date-change and refund rules | `FR-RS-04–06`, `NFR-03`; `docs/booking_rules.md`, `uml/state_reservation.puml` |
+| `v0.6.0-design` | Design | Secure single-booking access, modification and cancellation with 24-hour refund policy | Access, state, date-change and refund rules | `FR-RS-04–06`, `NFR-03`; `docs/use_cases_booking_management.md`, `docs/booking_rules.md`, `uml/seq_view_booking.puml`, `uml/seq_modify_booking.puml`, `uml/seq_cancel_booking.puml` |
 | `v0.6.0` | Working | Secure view, capacity-safe modifications, cancellation and refund | Wrong-code, 24-hour cutoff, availability and refund tests | `FR-RS-04–06`, `NFR-03`; booking modules/tests |
 | `v0.7.0-design` | Design | **Manual simulated identity check**, room assignment, check-in/out | Front-desk sequence/activity diagrams, verification/readiness rules | `FR-CI-01–04`; `uml/seq_checkin_checkout.puml`, `uml/activity_checkin_checkout.puml` |
 | `v0.7.0` | Working | ID-check confirmation, physical-room assignment and check-in/out | Staff UI/API; identity, readiness and stay tests | `FR-CI-01–04`, `NFR-01`; front-desk modules/tests |
-| `v0.8.0-design` | Design | Folios, invoices, JOD tax, simulated payments/reversals/refunds | Billing models, payment sequence, currency/rounding and coordination with mandatory booking payment | `FR-BL-01–05`; `uml/seq_billing.puml`, `uml/erd_hotel.drawio` |
+| `v0.8.0-design` | Design | Folios, invoices, JOD tax, simulated payments/reversals/refunds | Billing models, payment sequence, currency/rounding and coordination with mandatory booking payment | `FR-BL-01–05`; `docs/billing_rules.md`, `uml/class_billing.puml`, `uml/erd_billing.drawio`, `uml/seq_billing.puml` |
 | `v0.8.0` | Working | Itemized billing and simulated payment/refund/reversal records | Invoices, arithmetic, reconciliation and refund tests | `FR-BL-01–05`; billing modules/tests |
-| `v0.9.0-design` | Design | Housekeeping and physical-room operational statuses | State diagram, change-history, readiness rules | `FR-OP-01–03`; `uml/state_room.puml` |
+| `v0.9.0-design` | Design | Housekeeping; separate cleaning and operational status, occupancy derived from an active stay | State diagram, change-history, readiness rules | `FR-OP-01–03`; `docs/design_v0.9.0_housekeeping.md`, `uml/state_room.puml`, `uml/use_case_operations.puml` |
 | `v0.9.0` | Working | Cleaning and Out-of-Order management | Status UI/API, history and assignment-block tests | `FR-OP-01–03`; housekeeping modules/tests |
-| `v0.10.0-design` | Design | Manager dashboard metrics and filters | Metric definitions, sources and dashboard sequence | `FR-OP-04`; `uml/seq_dashboard.puml` |
+| `v0.10.0-design` | Design | Manager dashboard metrics and filters | Metric definitions, sources and dashboard sequence | `FR-OP-04`; `docs/design_v0.10.0_dashboard.md`, `uml/seq_dashboard.puml`, `uml/use_case_operations.puml` |
 | `v0.10.0` | Working | Occupancy, arrivals/departures, revenue, readiness | Dashboard UI/API and metric tests | `FR-OP-04`; dashboard modules/tests |
 | `v1.0.0` | Final | Complete integrated web application | End-to-end tests, final diagrams, AI log, traceability, README and PDF report | **All FRs and NFRs**; `docs/traceability_matrix.md` |
 
@@ -79,7 +79,7 @@ This plan uses the requirement IDs in `docs/requirements.md` and the account-fre
 ### Increment 10: Operations Dashboard — Zein A. Sunoqrot
 
 - **v0.10.0-design:** **Question:** How are occupancy, expected arrivals/departures, revenue and readiness calculated? **Tools:** Architecture/Sequence Diagram, metric definitions. **Accept:** Metrics, time period and source tables agreed.
-- **v0.10.0:** **Question:** Does the dashboard accurately summarize hotel data? **Tools:** Agentic AI, UI/database tests. **Accept:** Filtered figures match stored reservations, stays, payments and rooms.
+- **v0.10.0:** **Question:** Does the dashboard accurately summarize hotel data? **Tools:** Agentic AI, UI/database tests. **Accept:** Filtered figures match stored reservations, stays, dated folio charges and room history. Advance payments are not counted as earned revenue.
 
 ### Final Release: v1.0.0 — All four members
 
@@ -94,9 +94,15 @@ This plan uses the requirement IDs in `docs/requirements.md` and the account-fre
 - **Billing/housekeeping/dashboard:** Increment 8 expands the Increment 5 payment simulation with invoices, refunds, reversals and reconciliation. Increment 9 relies on physical rooms; Increment 10 can begin with sample metrics.
 - **Version tags:** Each `-design` and working tag identifies a **reviewed and merged** repository checkpoint. Maintain pull requests, branches, tests, `/prompts/` records, `docs/ai_development_log.md`, and `docs/traceability_matrix.md`; never delete merged branches.
 
-*Requirement IDs and diagram paths are planned references. Update the paths as editable diagrams and implementation modules are added to the repository.*
+*Update the paths when diagrams or implementation modules are added to the repository.*
+
 ## Phase 2 Implementation Progress
 
 | Version | Owner | Scope | Status |
 |---|---|---|---|
-| v0.1.0 | Anas Alseddah | Staff access and application setup | Implemented and tested locally; peer review pending |
+| | Version | Owner | Scope | Status |
+|---|---|---|---|
+| v0.1.0 | Anas Alseddah | Staff access and application setup | Merged and tagged |
+| v0.2.0 | Anas Alseddah | Rooms and rates | Merged and tagged |
+| v0.3.0 | Anas Alseddah | Availability search | Implemented and tested locally; peer review pending |
+| v0.4.0 | Yousef Taha | Guest records and history | Implemented and tested locally; integration PR pending |
