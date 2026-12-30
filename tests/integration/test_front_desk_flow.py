@@ -30,9 +30,10 @@ def test_booked_guest_arrives_and_leaves(browser, db, clock):
 
     clock[0] = int(datetime(2030, 6, 12, 11, tzinfo=ZONE).timestamp())
     desk = browser("desk")
-    out = desk.post(
-        f"/api/front-desk/stays/{stay['id']}/check-out", json={"expected_total": 178000}
-    )
+    url = f"/api/front-desk/stays/{stay['id']}"
+    seen = desk.get(url).json()["checkout"]
+    body = {"expected_total": 178000, "expected_balance": seen["balance"]}
+    out = desk.post(url + "/check-out", json=body)
     assert out.status_code == 200
     person = desk.post("/api/guests/search", json={"query": pair["reference"]}).json()
     record = desk.get(f"/api/guests/{person[0]['id']}").json()["reservations"][0]

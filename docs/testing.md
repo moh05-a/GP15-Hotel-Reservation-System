@@ -6,6 +6,7 @@
 |---|---|---|
 | v0.1.0 | 6 | 6 passed in 1.26 s, one adapter warning. Vite production build passed. |
 | v0.7.0 | 40 | 71 passed, one adapter warning. Vite production build passed. |
+| v0.8.0 | 30 | 101 passed, one adapter warning. Vite production build passed. |
 
 ## Commands and observations
 
@@ -165,3 +166,37 @@ Agent run on 30 December 2026, after merging `main` with v0.1.0–v0.6.0: Window
 **Agent browser check (headless Chrome, synthetic data):** find a paid booking, refuse a mismatched ID, relink the booking and see the stale screen refused, check in, see an overdue stay and check it out with charges. All steps showed the expected text with no page errors.
 
 **Pending:** Mohammad's own browser check, Zein's review, and Anas's review of the overdue rule in `inventory.py`.
+
+### v0.8.0 · Billing and simulated payments
+
+FR-BL-01–05 · NFR-03, 04 · `python -m pytest -q tests/test_billing.py tests/integration/test_billing_flow.py`
+
+Agent run on 30 December 2026: Windows, Python 3.12, Node 22.20.0, with v0.1.0–v0.7.0. Tax is 16%.
+
+| Test | Classification | Expected and observed | Result |
+|---|---|---|---|
+| `test_only_reception` | API / security | Guests get 401. Managers and housekeeping get 403 on every billing action. | Pass |
+| `test_worked_example` | Arithmetic | Match `billing_rules.md` Section 10: 172.500 + 27.600 = 200.100, paid 150.000, due 50.100. | Pass |
+| `test_booking_payment_is_counted_once` | API / data integration | Two nights at 40.000 give 80.000. The booking payment lowers the balance once. | Pass |
+| `test_rounding_half_up` | Arithmetic / boundary | 0.5, 1.5 and 2.5 fils round up. 0.45 rounds down. A zero tax rate gives 0. | Pass |
+| `test_charge_is_added_once`, `test_invalid_charges` | API / validation | A repeated request adds one line. Reject zero, negative, over-precise and non-numeric values. | Pass |
+| `test_credit_lowers_the_bill` | API | A 10.000 credit gives 81.200. Reject a credit above the charges. | Pass |
+| `test_issued_invoice_never_changes` | API / data integration | A later charge and a new tax rate leave the first invoice unchanged. The second has a new number. A later payment changes only the balance now. | Pass |
+| `test_additional_payment`, `test_declined_payment_is_kept` | API / data integration | Reject zero and more than the balance. A repeated attempt pays once. A decline is kept and changes nothing. | Pass |
+| `test_simultaneous_payments` | Concurrency | Two payments of the full balance at once give one 200 and one 409. | Pass |
+| `test_failed_commit_is_reversed` | Transaction | A failed save leaves a linked reversal and the same balance. A retry reports `Reversed`. | Pass |
+| `test_uncertain_payment` | API / reconciliation | Block other payments and refunds until the result is recorded. No second attempt is created. | Pass |
+| `test_late_booking_payment_goes_back` | API / reconciliation | A payment confirmed after the hold ended is reversed. The booking stays Expired. | Pass |
+| `test_refund_only_returns_the_extra` | API / data integration | Refund 87.000 over two linked debits, once. With nothing extra, record the decision only. | Pass |
+| `test_checkout_closes_the_folio` | API / data integration | Add the late fee and show 36.000 due. Refuse checkout if a payment changed the balance after the preview. A closed folio refuses charges but accepts payment. | Pass |
+| `test_longer_stay` | End to end | Two nights extended to three, plus 2.500: total 185.600, paid 157.500, collect only 28.100. | Pass |
+| `test_shorter_again_then_cancelled` | End to end | Refund 52.500, then 105.000. The total returned is never more than the 157.500 paid. | Pass |
+| `test_uncertain_date_change_goes_back` | Reconciliation | A payment found after an unfinished date change is reversed. The dates stay the same. | Pass |
+| `test_dashboard_lines` | Integration | Return only the lines dated inside the period. | Pass |
+| `test_overview_and_unknown_records` | API | List balances. Unknown records give 404. | Pass |
+
+**With the other branches:** v0.9.0 and v0.10.0 were added in a separate copy. All housekeeping and front desk tests passed. The dashboard showed 80.000 JOD from the demo folio. Two dashboard tests failed because they expect billing to be absent: `test_revenue_waits_for_billing` and `test_revenue_from_folio_lines`. They need an update in v0.10.0.
+
+**Agent browser check (headless Chrome, synthetic data):** add an extra, record a declined, an uncertain and an approved payment, issue an invoice, add a credit, refund 5.800 JOD and check out. All steps showed the expected text with no page errors.
+
+**Pending:** Mohammad's own browser check and Zein's review.

@@ -4,6 +4,7 @@ import Guests from "./Guests";
 import Booking from "./Booking";
 import BookingChanges from "./BookingChanges";
 import FrontDesk from "./FrontDesk";
+import Billing from "./Billing";
 export const pages = [
   {
     id: "search",
@@ -39,6 +40,13 @@ export const pages = [
     title: "Front desk",
     allow: "desk",
     screen: FrontDesk,
+    canBook: true,
+  },
+  {
+    id: "billing",
+    title: "Billing",
+    allow: "desk",
+    screen: Billing,
     canBook: true,
   },
 ];

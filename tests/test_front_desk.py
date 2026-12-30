@@ -1,12 +1,13 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from src.backend import front_desk
+from src.backend import billing, front_desk
 from src.backend.auth import StaffUser
 from src.backend.billing import Folio, FolioCharge
 from src.backend.core import ZONE, AuditEvent
@@ -14,6 +15,7 @@ from src.backend.demo import add_bookings
 from src.backend.inventory import Guest, Reservation, Room, RoomStatusHistory, Stay
 
 URL = "/api/front-desk"
+SEEN = {"expected_total": 80000, "expected_balance": 12800}  # 16% tax still due
 # The shared clock starts on 1 June 2030 at 10:00, so DEMO-TODAY arrives on 1 June.
 
 
@@ -45,14 +47,14 @@ def arrive(c, db, reference="DEMO-TODAY", number="101", version=None):
 
 
 def leave(c, stay, **extra):
-    total = c.get(f"{URL}/stays/{stay}").json()["checkout"]["total"]
-    return c.post(
-        f"{URL}/stays/{stay}/check-out", json={"expected_total": total, **extra}
-    )
+    seen = c.get(f"{URL}/stays/{stay}").json()["checkout"]
+    body = {"expected_total": seen["total"], "expected_balance": seen["balance"]}
+    return c.post(f"{URL}/stays/{stay}/check-out", json=body | extra)
 
 
 @pytest.fixture(autouse=True)
-def bookings(db):
+def bookings(db, monkeypatch):
+    monkeypatch.setattr(billing, "TAX", Decimal(16))
     add_bookings(db)
     db.commit()
 
@@ -77,7 +79,7 @@ def test_only_reception(browser, db, clock, role, code):
     assert arrive(c, db).status_code == code
     departing = db.scalar(select(Stay.id))
     assert c.get(f"{URL}/stays/{departing}").status_code == code
-    out = c.post(f"{URL}/stays/{departing}/check-out", json={"expected_total": 80000})
+    out = c.post(f"{URL}/stays/{departing}/check-out", json=SEEN)
     assert out.status_code == code
     db.expire_all()
     assert booking(db, "DEMO-TODAY").status == "Confirmed"
@@ -232,7 +234,7 @@ def test_checkout_updates_everything(browser, db, clock, stay):
     assert not front_desk.active_stay(db, room(db, "101"))
     blocked = front_desk.room_problem(db, room(db, "101"), room(db, "101").type_id)
     assert blocked == "Not ready (Dirty)"
-    again = desk.post(f"{URL}/stays/{stay}/check-out", json={"expected_total": 80000})
+    again = desk.post(f"{URL}/stays/{stay}/check-out", json=SEEN)
     assert again.status_code == 409
 
 
@@ -297,9 +299,10 @@ def test_early_departure_needs_confirmation(desk, clock, stay):
 def test_new_charge_must_be_reviewed(browser, clock, stay):
     move(clock, 3, 14)
     c = browser("desk")
-    seen = c.get(f"{URL}/stays/{stay}").json()["checkout"]["total"]
+    seen = c.get(f"{URL}/stays/{stay}").json()["checkout"]
+    body = {"expected_total": seen["total"], "expected_balance": seen["balance"]}
     move(clock, 3, 14, 1)
-    r = c.post(f"{URL}/stays/{stay}/check-out", json={"expected_total": seen})
+    r = c.post(f"{URL}/stays/{stay}/check-out", json=body)
     assert r.status_code == 409 and "changed" in r.json()["detail"]
 
 
@@ -415,7 +418,7 @@ def test_missing_folio_is_reported(desk, db, stay):
     db.delete(folio)
     db.commit()
     assert desk.get(f"{URL}/stays/{stay}").status_code == 409
-    r = desk.post(f"{URL}/stays/{stay}/check-out", json={"expected_total": 80000})
+    r = desk.post(f"{URL}/stays/{stay}/check-out", json=SEEN)
     assert r.status_code == 409 and "manager" in r.json()["detail"]
     db.expire_all()
     assert db.get(Stay, stay).status == "CheckedIn"
