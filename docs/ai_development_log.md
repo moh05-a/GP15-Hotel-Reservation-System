@@ -24,3 +24,17 @@
 - Documentation: Preserved existing Phase 1 documentation
   and reconciled conflicting documentation patches manually.
 - Peer review and publication: Pending.
+## v0.3.0 — Availability Search
+
+- Owner: Anas Alseddah
+- Agent: OpenAI Codex
+- Prompt: [Implementation prompt](../prompts/v0.3.0-implementation.md)
+- Implementation: Public availability search, date validation,
+  nightly inventory calculations and React search interface.
+- Student verification: Ten automated tests passed.
+  Production build and browser tests passed.
+- Performance: 100 measured requests, median 84.00 ms,
+  p95 104.46 ms and maximum 111.62 ms.
+- Documentation: Reconciled shared documentation manually
+  while preserving previous team contributions.
+- Peer review, booking integration and publication: Pending.

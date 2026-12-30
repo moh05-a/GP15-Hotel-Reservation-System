@@ -28,9 +28,9 @@ Links each requirement in [requirements.md](requirements.md) to its use case, de
 
 | Requirement | Use case | Design | Increment | Module | Check | Status |
 |---|---|---|---|---|---|---|
-| FR-AV-01 | UC-AV-01 | [availability_design.md](availability_design.md), [seq_availability.puml](../uml/seq_availability.puml) | 3 | `availability.py`, `Availability.jsx` | Search with and without a type filter; reject invalid dates and guest counts | Planned |
-| FR-AV-02 | UC-AV-01 | [availability_design.md](availability_design.md), [availability_scenarios.md](availability_scenarios.md) | 3 | `availability.py`, `Availability.jsx` | Exclude a type that is too small or sold out on one night | Planned |
-| FR-AV-03 | UC-AV-01 | [availability_design.md](availability_design.md), [availability_scenarios.md](availability_scenarios.md) | 3 | `availability.py`, `Availability.jsx` | Count live holds, ignore expired ones, allow adjacent stays | Planned |
+| FR-AV-01 | UC-AV-01 | [availability_design.md](availability_design.md), [seq_availability.puml](../uml/seq_availability.puml) | 3 | `availability.py`, `Availability.jsx` | Search with and without a type filter; reject invalid dates and guest counts | Tested locally |
+| FR-AV-02 | UC-AV-01 | [availability_design.md](availability_design.md), [availability_scenarios.md](availability_scenarios.md) | 3 | `availability.py`, `Availability.jsx` | Exclude a type that is too small or sold out on one night | Tested locally |
+| FR-AV-03 | UC-AV-01 | [availability_design.md](availability_design.md), [availability_scenarios.md](availability_scenarios.md) | 3 | `availability.py`, `Availability.jsx` | Count live holds, ignore expired ones, allow adjacent stays | Tested locally; booking integration pending |
 
 ## Guest records — v0.4.0 · Yousef Taha
 
@@ -95,7 +95,7 @@ Links each requirement in [requirements.md](requirements.md) to its use case, de
 | Requirement | Use case | Design | Increment | Module | Check | Status |
 |---|---|---|---|---|---|---|
 | NFR-01 | UC-RS-01, UC-RS-02, UC-CI-01 | [booking_rules.md](booking_rules.md), [class_domain.puml](../uml/class_domain.puml) | 5, 7 | `booking.py`, `front_desk.py` | Competing holds and room assignments have at most one winner | Planned |
-| NFR-02 | UC-AV-01, UC-RS-04 | [availability_design.md](availability_design.md), [seq_availability.puml](../uml/seq_availability.puml) | 3, 6 | `availability.py`, `booking_changes.py` | Time search and lookup against the two-second target, once the workload is agreed | Planned |
+| NFR-02 | UC-AV-01, UC-RS-04 | [availability_design.md](availability_design.md), [seq_availability.puml](../uml/seq_availability.puml) | 3, 6 | `availability.py`, `booking_changes.py` | Time search and lookup against the two-second target, once the workload is agreed | Partially verified — search benchmark passed; booking lookup pending |
 | NFR-03 | UC-AU-01 to 03, UC-RS-02, UC-RS-04 | [staff_auth_design.md](staff_auth_design.md), [class_staff.puml](../uml/class_staff.puml) | 1, 5, 6 | `src/backend/auth.py`, `src/backend/core.py`; later `booking.py`, `booking_changes.py` | Password hashing and session security; later booking codes and attempt limits | Partially verified |
 | NFR-04 | UC-RS-05, UC-CI-01, UC-CI-02, UC-BL-04, UC-OP-01 | [staff_auth_design.md](staff_auth_design.md), [erd_hotel.drawio](../uml/erd_hotel.drawio), [design_v0.9.0_housekeeping.md](design_v0.9.0_housekeeping.md) | 1–10 | `src/backend/core.py` and each feature module | Trace a booking change, payment and room change to its actor, time and outcome | Planned |
 | NFR-05 | UC-AV-01, UC-RS-01, UC-RS-02, UC-CI-01, UC-OP-01 | [use_case_booking.puml](../uml/use_case_booking.puml), [use_case_operations.puml](../uml/use_case_operations.puml) | 1–10 | React screens | Complete guest and staff tasks in the browser without guest registration | Planned |
