@@ -61,10 +61,10 @@ Links each requirement in [requirements.md](requirements.md) to its use case, de
 
 | Requirement | Use case | Design | Increment | Module | Check | Status |
 |---|---|---|---|---|---|---|
-| FR-CI-01 | UC-CI-01 | [seq_checkin_checkout.puml](../uml/seq_checkin_checkout.puml), [erd_guest.drawio](../uml/erd_guest.drawio) | 7 | `front_desk.py`, `FrontDesk.jsx` | Assign a suitable room; two stays cannot take the same room | Planned |
-| FR-CI-02 | UC-CI-01 | [seq_checkin_checkout.puml](../uml/seq_checkin_checkout.puml), [activity_checkin_checkout.puml](../uml/activity_checkin_checkout.puml) | 7 | `front_desk.py`, `FrontDesk.jsx` | Refuse check-in without a recorded ID match | Planned |
-| FR-CI-03 | UC-CI-02 | [seq_checkin_checkout.puml](../uml/seq_checkin_checkout.puml), [activity_checkin_checkout.puml](../uml/activity_checkin_checkout.puml) | 7 | `front_desk.py`, `FrontDesk.jsx` | Stay, folio and `Dirty` room are saved together or not at all | Planned |
-| FR-CI-04 | UC-CI-02 | [billing_rules.md](billing_rules.md), [seq_checkin_checkout.puml](../uml/seq_checkin_checkout.puml) | 7 | `front_desk.py`, `FrontDesk.jsx` | Early and late check-out cases, once the policy is agreed | Planned |
+| FR-CI-01 | UC-CI-01 | [seq_checkin_checkout.puml](../uml/seq_checkin_checkout.puml), [erd_guest.drawio](../uml/erd_guest.drawio) | 7 | `front_desk.py`, `FrontDesk.jsx` | Assign a suitable room; two stays cannot take the same room | Tested locally; peer review pending |
+| FR-CI-02 | UC-CI-01 | [seq_checkin_checkout.puml](../uml/seq_checkin_checkout.puml), [activity_checkin_checkout.puml](../uml/activity_checkin_checkout.puml) | 7 | `front_desk.py`, `FrontDesk.jsx` | Refuse check-in without a recorded ID match | Tested locally; peer review pending |
+| FR-CI-03 | UC-CI-02 | [seq_checkin_checkout.puml](../uml/seq_checkin_checkout.puml), [activity_checkin_checkout.puml](../uml/activity_checkin_checkout.puml) | 7 | `front_desk.py`, `FrontDesk.jsx` | Stay, folio and `Dirty` room are saved together or not at all | Tested locally; peer review pending |
+| FR-CI-04 | UC-CI-02 | [billing_rules.md](billing_rules.md), [seq_checkin_checkout.puml](../uml/seq_checkin_checkout.puml) | 7 | `front_desk.py`, `FrontDesk.jsx` | Early, on-time and late check-out cases | Tested locally; policy approval pending |
 
 ## Billing — v0.8.0 · Mohammad Ameerah
 
@@ -94,7 +94,7 @@ Links each requirement in [requirements.md](requirements.md) to its use case, de
 
 | Requirement | Use case | Design | Increment | Module | Check | Status |
 |---|---|---|---|---|---|---|
-| NFR-01 | UC-RS-01, UC-RS-02, UC-CI-01 | [booking_rules.md](booking_rules.md), [class_domain.puml](../uml/class_domain.puml) | 5, 7 | `booking.py`, `front_desk.py` | Competing holds and room assignments have at most one winner | Partially verified; booking concurrency tested, front-desk integration pending |
+| NFR-01 | UC-RS-01, UC-RS-02, UC-CI-01 | [booking_rules.md](booking_rules.md), [class_domain.puml](../uml/class_domain.puml) | 5, 7 | `booking.py`, `front_desk.py` | Competing holds and room assignments have at most one winner | Tested locally; overdue-stay rule awaiting review by Anas |
 | NFR-02 | UC-AV-01, UC-RS-04 | [availability_design.md](availability_design.md), [seq_availability.puml](../uml/seq_availability.puml) | 3, 6 | `availability.py`, `booking_changes.py` | Time search and lookup against the two-second target, once the workload is agreed | Search and lookup benchmarks passed under local synthetic load |
 | NFR-03 | UC-AU-01 to 03, UC-RS-02, UC-RS-04 | [staff_auth_design.md](staff_auth_design.md), [class_staff.puml](../uml/class_staff.puml) | 1, 5, 6 | `src/backend/auth.py`, `src/backend/core.py`, `booking.py`, `booking_changes.py` | Password hashing and session security; booking codes and attempt limits | Partially verified; booking-code isolation, throttling and verified reissue tested |
 | NFR-04 | UC-RS-05, UC-CI-01, UC-CI-02, UC-BL-04, UC-OP-01 | [staff_auth_design.md](staff_auth_design.md), [erd_hotel.drawio](../uml/erd_hotel.drawio), [design_v0.9.0_housekeeping.md](design_v0.9.0_housekeeping.md) | 1–10 | `src/backend/core.py` and each feature module | Trace a booking change, payment and room change to its actor, time and outcome | Planned |

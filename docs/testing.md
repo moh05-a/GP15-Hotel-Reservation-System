@@ -5,6 +5,7 @@
 | Candidate | New tests included in this step | Cumulative result |
 |---|---|---|
 | v0.1.0 | 6 | 6 passed in 1.26 s, one adapter warning. Vite production build passed. |
+| v0.7.0 | 40 | 71 passed, one adapter warning. Vite production build passed. |
 
 ## Commands and observations
 
@@ -127,3 +128,40 @@ Command: `python -m tests.measure`
 
 Both operations met the two-second target under the
 local synthetic benchmark conditions.
+
+### v0.7.0 · Arrival and departure
+
+FR-CI-01–04 · NFR-01, 04 · `python -m pytest -q tests/test_front_desk.py tests/integration/test_front_desk_flow.py`
+
+Agent run on 30 December 2026, after merging `main` with v0.1.0–v0.6.0: Windows, Python 3.12, Node 22.20.0. Money is in fils (80000 = 80.000 JOD).
+
+| Test | Classification | Expected and observed | Result |
+|---|---|---|---|
+| `test_only_reception` | API / security | Guests get 401. Managers and housekeeping get 403 on every front desk action. | Pass |
+| `test_check_in_records_everything` | API / data integration | Save the verifier, time, room, statuses, audit record and two nights at 40000 = 80000. | Pass |
+| `test_identity_is_required` | API / data integration | Reject a missing ID result. Refuse and audit a mismatch. The booking stays Confirmed. | Pass |
+| `test_unsuitable_rooms`, `test_inactive_and_dirty_rooms` | API / data integration | Reject wrong type, Clean, Dirty, OutOfOrder, occupied and inactive rooms. | Pass |
+| `test_arrival_window` | API / boundary | 13:59 fails and 14:00 passes. Next day 11:59 passes and 12:00 fails. | Pass |
+| `test_no_show_and_repeat_arrival` | API / data integration | Reject a NoShow booking and a second check-in. | Pass |
+| `test_one_winner_for_a_room` | Concurrency | Two simultaneous requests for one room give one 200 and one 409. | Pass |
+| `test_database_blocks_double_assignment` | Database | A unique index refuses a second active stay in the room. | Pass |
+| `test_checkout_updates_everything` | API / data integration | Close the folio, set both CheckedOut states, mark the room Dirty and write history and audit. A repeat fails. | Pass |
+| `test_failed_checkout_changes_nothing`, `test_failed_check_in_changes_nothing` | Transaction | An injected failure returns 503 and leaves every record as it was. | Pass |
+| `test_departure_policy` | API / boundary | 12:00 and 14:00 add nothing. 14:01 gives 100000. The next day gives 120000, or 140000 after 14:00. | Pass |
+| `test_one_stay_for_a_booking` | Concurrency | Two rooms requested at once for one booking give one stay and one folio. | Pass |
+| `test_changed_booking_needs_a_new_id_check` | API / security | Relinking the booking to another guest makes the open screen stale. Refuse until the ID is checked again. | Pass |
+| `test_overdue_guest_keeps_the_room`, `test_overdue_guest_blocks_a_new_hold` | Integration | At 11:59 the last suite can be sold for tonight. From 12:00 until checkout it cannot, also after midnight. | Pass |
+| `test_zero_late_fee`, `test_wrong_settings_are_refused` | Configuration | Explain a zero fee correctly. Reject negative, too large, empty and non-numeric values. | Pass |
+| `test_missing_folio_is_reported` | API / recovery | Give a clear 409 and change nothing. | Pass |
+| `test_booked_guest_arrives_and_leaves` | End to end | Search, hold, payment, check-in and checkout. Guest history shows the real stay. | Pass |
+| `test_early_departure_needs_confirmation` | API | Reject without confirmation. With it, all booked nights stay charged. | Pass |
+| `test_new_charge_must_be_reviewed` | API | Reject checkout if the charges changed after they were shown. | Pass |
+| `test_today_and_unknown_records` | API | List current arrivals and stays. Unknown records give 404. | Pass |
+
+**First run:** 32 passed and 2 failed, because the test moved past the eight-hour staff session. The tests now sign in again.
+
+**Review fixes:** a private team review found that check-in accepted a booking that had been relinked to another guest, and that an occupied room could be sold again after the booked departure. Both were reproduced, corrected and tested.
+
+**Agent browser check (headless Chrome, synthetic data):** find a paid booking, refuse a mismatched ID, relink the booking and see the stale screen refused, check in, see an overdue stay and check it out with charges. All steps showed the expected text with no page errors.
+
+**Pending:** Mohammad's own browser check, Zein's review, and Anas's review of the overdue rule in `inventory.py`.

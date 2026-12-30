@@ -79,3 +79,14 @@
 - Performance: Availability search and booking lookup met
   the two-second target under synthetic benchmark conditions.
 - Peer review and publication: Pending.
+
+## v0.7.0 — Arrival and departure
+
+- Owner: Mohammad Ameerah
+- Agent: Claude Code (Claude Opus 5.6)
+- Prompt: [Implementation prompt](../prompts/v0.7.0-implementation.md)
+- Implementation: Front desk API and screen, minimum folio, 40 tests and [rules](front_desk_rules.md).
+- Integration: Temporary room and booking tables were replaced by the shared `inventory.py`. Demo bookings are in `src/backend/demo.py`.
+- Corrections from the team review: check-in needs the current booking version, an overdue guest keeps the room in the availability count, and settings and missing folios are checked.
+- Shared change: `inventory.py`, for Anas to review.
+- Student review, peer review, PR merge and tag: Pending.

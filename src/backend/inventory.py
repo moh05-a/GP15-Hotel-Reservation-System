@@ -128,6 +128,22 @@ def no_show_at(day):
     return int(datetime.combine(day + timedelta(days=1), time(12), ZONE).timestamp())
 
 
+def checkout_at(day):
+    return int(datetime.combine(day, time(12), ZONE).timestamp())
+
+
+def overdue(db, r):
+    """The guest is still checked in after 12:00 on the departure date."""
+    return r.status == "CheckedIn" and now(db) >= checkout_at(r.departure)
+
+
+def occupied_until(db, r):
+    """An overdue guest keeps the room tonight, checked again each day until checkout."""
+    if overdue(db, r):
+        return max(r.departure, today(db) + timedelta(days=1))
+    return r.departure
+
+
 def commitments(db):
     return select(Reservation).where(
         or_(
@@ -152,15 +168,18 @@ def counts_at(db, types, start, end, exclude=None):
     q = commitments(db).where(
         Reservation.type_id.in_(list(types)),
         Reservation.arrival < end,
-        Reservation.departure > start,
+        # An overdue stay can still hold a room after its booked departure.
+        or_(Reservation.departure > start, Reservation.status == "CheckedIn"),
     )
     if exclude is not None:
         q = q.where(Reservation.id != exclude)
     for r in db.scalars(q):
         if r.status == "Confirmed" and now(db) >= no_show_at(r.arrival):
             continue
+        a, b = max(start, r.arrival), min(end, occupied_until(db, r))
+        if a >= b:
+            continue
         changes = events[r.type_id]
-        a, b = max(start, r.arrival), min(end, r.departure)
         changes[a] = changes.get(a, 0) - 1
         changes[b] = changes.get(b, 0) + 1
     for k, changes in events.items():
@@ -174,7 +193,7 @@ def counts_at(db, types, start, end, exclude=None):
 def ensure_safe(db, type_id):
     end = max(
         (
-            r.departure
+            occupied_until(db, r)
             for r in db.scalars(commitments(db).where(Reservation.type_id == type_id))
         ),
         default=today(db),
