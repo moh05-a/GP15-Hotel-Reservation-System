@@ -1,5 +1,6 @@
 import Rooms from "./Rooms";
 import Availability from "./Availability";
+import Guests from "./Guests";
 export const pages = [
   {
     id: "search",
@@ -13,6 +14,13 @@ export const pages = [
     title: "Rooms",
     allow: "staff",
     screen: Rooms,
+    canBook: false,
+  },
+  {
+    id: "guests",
+    title: "Guests",
+    allow: "desk",
+    screen: Guests,
     canBook: false,
   },
 ];
