@@ -12,7 +12,7 @@
 4. The room must be the reserved type, active, in service, free and `Inspected`.
 5. The stay, reservation status, folio, night charges and audit record are saved together or not at all.
 
-`room_problem()` in `front_desk.py` holds the room rule, so Increment 9 can reuse it.
+The room rule is `assignment_problem()` in `housekeeping.py`. The room list and the check-in use the same function.
 
 ## Departure
 
@@ -34,7 +34,6 @@ Checkout closes the folio, sets the stay and reservation to `CheckedOut`, marks 
 
 | Decision | Used for now | With |
 |---|---|---|
-| Room readiness | `Inspected` only, as in `design_v0.9.0_housekeeping.md` | Zein |
 | Arrival before 14:00 | Refused | Yousef |
 | Late departure | 120 minutes free, then 50%. Set by `HOTEL_LATE_GRACE_MINUTES` (0–720) and `HOTEL_LATE_FEE_PERCENT` (0–100) | All |
 | Early departure | No credit for unused nights | Yousef, Zein |

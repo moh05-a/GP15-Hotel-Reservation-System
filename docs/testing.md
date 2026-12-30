@@ -204,9 +204,9 @@ Agent run on 30 December 2026: Windows, Python 3.12, Node 22.20.0, with v0.1.0�
 
 ### v0.9.0 · Housekeeping and room readiness
 
-FR-OP-01–03 · NFR-04 · `python -m pytest -q tests/test_housekeeping.py`
+FR-OP-01–03 · NFR-04 · `python -m pytest -q tests/test_housekeeping.py tests/integration/test_housekeeping_flow.py`
 
-Environment: Linux, Python 3.13.18, Node 22.24.0. Full suite: 25 passed (8 earlier, 17 new), one adapter warning. Vite production build passed.
+Environment: Linux, Python 3.13.18, Node 22.24.0. Full suite with v0.1.0–v0.8.0: 120 passed, one adapter warning. Vite production build passed. Before integration, the branch alone passed 25 tests.
 
 | Test | Classification | Expected and observed | Result |
 |---|---|---|---|
@@ -217,8 +217,10 @@ Environment: Linux, Python 3.13.18, Node 22.24.0. Full suite: 25 passed (8 earli
 | `test_occupied_inactive_and_unknown_rooms` | API / data integration | Occupied and inactive rooms are refused and unchanged. An unknown room returns 404. | Pass |
 | `test_assignment_rule` | Data integration | Wrong type, inactive, blocked, unready and occupied rooms are refused. An inspected free room is accepted. | Pass |
 | `test_checkout_marks_room_dirty` | Data integration | The room becomes Dirty with a SYSTEM history row. A rollback leaves both unchanged. | Pass |
-| `test_block_warns_when_bookings_need_the_room` | API / data integration | The block is saved with a warning and the booking stays Confirmed. | Pass |
+| `test_shortage_warning_stays_until_resolved` | API / data integration | Blocking a booked room keeps the booking and shows a shortage on every later read, until the room returns. | Pass |
 | `test_history_view` | API / data integration | Newest first, with actor and old and new values. | Pass |
+| `test_room_through_a_whole_stay` | System, through the API | A paid booking is refused an uninspected room, checked in after inspection, protected while occupied, and checked out. One SYSTEM history row and one receptionist audit event are written. A refused check-out writes neither. | Pass |
+| `test_blocked_room_with_a_paid_booking` | System, through the API | The booking stays Confirmed, a new hold is refused and the room returns as Dirty. | Pass |
 
 **Room transitions compared with the API**
 
@@ -230,10 +232,12 @@ Environment: Linux, Python 3.13.18, Node 22.24.0. Full suite: 25 passed (8 earli
 
 **Browser check by the agent (Chromium).** The Housekeeping link appears for housekeeping only. Inspection, return to cleaning, block, past-date refusal, history and return to service worked. No page errors, and no sideways scrolling at 390 px.
 
-**Not yet tested.** Real check-in and check-out, because v0.7.0 is not merged. The tests create stays directly.
+**Peer review.** A teammate's review on 31 December 2026 found two copies of the room rule and a warning that disappeared after a refresh. Both were corrected. Two simultaneous check-ins for one room are covered by the v0.7.0 tests.
 
 ### Student verification — v0.9.0
 
 - Owner: Zein A. Sunoqrot
-- Local run and browser check: Pending
-- Peer review: Pending
+- macOS, Python 3.11, branch before integration: 25 passed, build passed
+- Browser: The agent demonstrated the screen on this local copy. The student's own check is pending
+- Integrated version: Pending
+- Peer review: Findings corrected, approval pending

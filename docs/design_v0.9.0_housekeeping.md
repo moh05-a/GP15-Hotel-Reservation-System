@@ -50,15 +50,15 @@ The earlier version named *Supervisor* and *Maintenance* as actors. They are not
 
 ## 4. Assignment rule at check-in (`FR-OP-03`)
 
-Increment 7 uses this rule and Increment 9 reuses the same one. A room can be assigned only when **all** of these are true:
+The rule is written once, in `assignment_problem()` in `src/backend/housekeeping.py`. The front desk uses it for the room list and again inside the check-in transaction. A room can be assigned only when **all** of these are true:
 
 1. It belongs to the reserved room type.
 2. `is_active` is true.
 3. `operational_status` is `InService`.
-4. It meets the agreed readiness rule. **Proposed:** `cleaning_status` must be `Inspected`. Whether `Clean` is enough is still open.
+4. `cleaning_status` is `Inspected`. `Clean` is not enough. Increments 7 and 9 both apply this.
 5. It has no active `CheckedIn` stay.
 
-The check is repeated inside the check-in transaction, so two requests cannot take the same room.
+Two requests therefore cannot take the same room. Check-out uses `after_checkout()` from the same file to set `Dirty` and write one SYSTEM history record.
 
 ## 5. Room history (`RoomStatusHistory`)
 
@@ -120,10 +120,10 @@ After the third event the room is `Clean` and `OutOfOrder` at the same time, and
 | Topic | Decision needed | With |
 |---|---|---|
 | Inspection authority | Which approved role may record `Inspected` | All |
-| Readiness | Whether `Clean` is enough for assignment, and any exceptions | Mohammad |
-| Future blocks | Whether an `OutOfOrder` period reduces future room-type inventory, and what happens to existing `Confirmed` reservations. Nothing is cancelled or reassigned automatically. v0.9.0 allows the block and shows a warning when bookings need more rooms than are usable | Anas, Mohammad |
+| Future blocks | Whether an `OutOfOrder` period reduces future room-type inventory, and what happens to existing `Confirmed` reservations. In v0.9.0 a block reduces availability on all nights until it is cleared. Bookings are kept, and housekeeping sees a room-shortage warning until it is resolved. The front desk screen does not show it yet, so housekeeping has to tell the receptionist | Anas, Mohammad |
 | Occupied rooms | Whether cleaning can be recorded, or a block started, during a stay. Proposed: no | Mohammad |
 | New rooms | Starting condition. v0.2.0 creates rooms as `Clean` and `InService`, so they need an inspection before first use | Anas |
-| Error codes | One shared code for prohibited transitions. v0.9.0 returns `400` for prohibited changes and `422` for unknown values. Other modules use `409` | Anas |
+| Error codes | One shared code for prohibited transitions. v0.9.0 returns `400` for prohibited changes and `422` for unknown values. Booking and check-in conflicts return `409` | Anas |
+| Manager and history | The manager may read room history through the API. No manager screen shows it yet | All |
 
 The implementation is in `src/backend/housekeeping.py` and `src/frontend/src/Housekeeping.jsx`. Results are in [testing.md](testing.md).

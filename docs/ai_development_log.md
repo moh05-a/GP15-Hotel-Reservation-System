@@ -112,8 +112,13 @@
   assignment rule for check-in and the automatic Dirty update for check-out.
 - Agent verification: 25 automated tests passed (17 new),
   frontend build and browser check passed.
-- Student verification: Pending.
-- Peer review and publication: Pending.
+- Integration with v0.1.0–v0.8.0: Claude merged the newer modules and
+  corrected the findings of a teammate's review. The front desk now uses
+  the housekeeping room rule, and the room-shortage warning stays visible.
+  120 automated tests and the frontend build passed.
+- Student verification: 25 tests and the build passed on the student's Mac
+  before integration. The integrated version is pending.
+- Pull request: #29, approval pending.
 
 ## Phase 1 corrections — December 2026
 
