@@ -15,6 +15,7 @@ from .billing import open_folio
 from .core import now, today
 from .inventory import Guest, Reservation, Room, RoomType, Stay, arrival_at
 from .main import app, initialize
+from .payments import record
 from .rooms import history, snapshot
 
 
@@ -70,6 +71,9 @@ def add_bookings(db):
         )
         db.add(r)
     db.flush()
+    for r in bookings.values():
+        key = f"demo:{r.reference}"
+        record(db, r.id, "Booking", r.total, "Successful", key, key)
     r = bookings["DEMO-DEPARTING"]
     s = Stay(
         reservation_id=r.id,

@@ -10,7 +10,15 @@ from pydantic import Field, StrictBool
 from sqlalchemy import select
 
 from .auth import DESK, StaffUser, staff
-from .billing import close_folio, folio_of, lines, open_folio, subtotal
+from .billing import (
+    amount,
+    close_folio,
+    folio_of,
+    lines,
+    open_folio,
+    subtotal,
+    totals,
+)
 from .core import DB, Input, audit, now, require, today
 from .inventory import (
     Guest,
@@ -127,26 +135,28 @@ def stay_view(db, s):
         booking=booking_view(db, r),
         folio=dict(
             status=folio.status,
-            subtotal=subtotal(db, folio),
             lines=[
                 dict(
                     kind=x.kind,
                     description=x.description,
                     date=x.service_date,
-                    amount=x.quantity * x.unit_price,
+                    amount=amount(x),
                 )
                 for x in lines(db, folio)
             ],
-        ),
+        )
+        | totals(db, r, subtotal(db, folio)),
         checkout=None,
     )
     if s.status == "CheckedIn":
         timing, note, extra = departure_terms(db, r)
+        total = view["folio"]["subtotal"] + sum(x[2] for x in extra)
         view["checkout"] = dict(
             timing=timing,
             note=note,
             charges=[dict(description=x[1], date=x[3], amount=x[2]) for x in extra],
-            total=view["folio"]["subtotal"] + sum(x[2] for x in extra),
+            total=total,
+            balance=totals(db, r, total)["balance"],
         )
     return view
 
@@ -273,6 +283,8 @@ def release_room(db, room):
 class CheckOut(Input):
     # The total the receptionist saw. A later charge must be shown before it is accepted.
     expected_total: int = Field(ge=0, strict=True)
+    # Also changes with tax, payments and refunds. Negative when the guest is owed money.
+    expected_balance: int = Field(strict=True)
     early_confirmed: StrictBool = False
 
 
@@ -295,7 +307,9 @@ def check_out(key: int, b: CheckOut, db: DB):
     )
     due = subtotal(db, folio) + sum(x[2] for x in extra)
     require(
-        b.expected_total == due, "The charges have changed. Review them and try again."
+        b.expected_total == due
+        and b.expected_balance == totals(db, r, due)["balance"],
+        "The charges or payments have changed. Review them and try again.",
     )
     close_folio(db, s, extra)
     s.status, s.checked_out_at = "CheckedOut", now(db)
