@@ -2,15 +2,10 @@ import json
 from datetime import timedelta
 
 import pytest
-from fastapi import HTTPException
 from sqlalchemy import func, select
 
 from src.backend.core import AuditEvent, today
-from src.backend.housekeeping import (
-    after_checkout,
-    assignment_problem,
-    require_assignable,
-)
+from src.backend.housekeeping import after_checkout, assignment_problem
 from src.backend.inventory import Guest, Reservation, Room, RoomStatusHistory, Stay
 
 STATES = ["Dirty", "Clean", "Inspected"]
@@ -134,7 +129,7 @@ def test_block_and_return(browser, db):
     # Both conditions are kept independently.
     assert (r["cleaning"], r["operational"]) == ("Clean", "OutOfOrder")
     assert (r["reason"], r["expected_end"]) == ("Broken AC", "2030-06-03")
-    assert r["problem"] == "Room is out of order." and not r["overcommitted"]
+    assert r["problem"] == "Out of order"
     assert operation(c, "OutOfOrder", reason="Again").status_code == 400
     assert cleaning(c, "Inspected").status_code == 400
 
@@ -167,23 +162,21 @@ def test_occupied_inactive_and_unknown_rooms(browser, db):
 
 def test_assignment_rule(browser, db):
     room = db.get(Room, 1)
-    assert "not ready" in assignment_problem(db, room, 1)
+    assert assignment_problem(db, room, 1) == "Not ready (Clean)"
     assert cleaning(browser("house"), "Inspected").json()["problem"] is None
     db.expire_all()
-    require_assignable(db, room, 1)
-    assert "reserved type" in assignment_problem(db, room, 2)
+    assert assignment_problem(db, room, 1) is None
+    assert assignment_problem(db, room, 2) == "Not the reserved room type"
     for change, back, text in [
-        (dict(active=False), dict(active=True), "inactive"),
-        (dict(operational="OutOfOrder"), dict(operational="InService"), "order"),
-        (dict(cleaning="Dirty"), dict(cleaning="Inspected"), "not ready"),
+        (dict(active=False), dict(active=True), "Inactive"),
+        (dict(operational="OutOfOrder"), dict(operational="InService"), "Out of order"),
+        (dict(cleaning="Dirty"), dict(cleaning="Inspected"), "Not ready (Dirty)"),
     ]:
         set_room(db, **change)
-        with pytest.raises(HTTPException) as error:
-            require_assignable(db, room, 1)
-        assert error.value.status_code == 409 and text in error.value.detail
+        assert assignment_problem(db, room, 1) == text
         set_room(db, **back)
     occupy(db)
-    assert "occupied" in assignment_problem(db, room, 1)
+    assert assignment_problem(db, room, 1) == "Occupied"
 
 
 def test_checkout_marks_room_dirty(db):
@@ -202,15 +195,23 @@ def test_checkout_marks_room_dirty(db):
     assert db.get(Room, 1).cleaning == "Dirty"
     assert (last.actor_type, last.staff_id) == ("SYSTEM", None)
     assert json.loads(last.after)["event"] == "AUTO_CHECKOUT"
-    assert "not ready" in assignment_problem(db, room, 1)
+    assert assignment_problem(db, room, 1) == "Not ready (Dirty)"
 
 
-def test_block_warns_when_bookings_need_the_room(browser, db):
+def test_shortage_warning_stays_until_resolved(browser, db):
     # The single Panorama Suite (room 6, type 3) is booked.
     booked = reserve(db, type_id=3)
     db.commit()
-    r = operation(browser("house"), "OutOfOrder", 6, reason="Water leak").json()
-    assert r["operational"] == "OutOfOrder" and r["overcommitted"]
+    c = browser("house")
+    assert c.get("/api/housekeeping").json()["shortages"] == []
+    r = operation(c, "OutOfOrder", 6, reason="Water leak").json()
+    assert r["operational"] == "OutOfOrder"
+    # A later sign-in still sees it.
+    for reader in [c, browser("house")]:
+        d = reader.get("/api/housekeeping").json()
+        assert d["shortages"] == ["Panorama Suite"]
+    operation(c, "InService", 6)
+    assert c.get("/api/housekeeping").json()["shortages"] == []
     db.expire_all()
     assert db.get(Reservation, booked.id).status == "Confirmed"
 

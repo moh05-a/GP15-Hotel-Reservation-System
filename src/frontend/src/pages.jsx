@@ -55,6 +55,6 @@ export const pages = [
     title: "Housekeeping",
     allow: "house",
     screen: Housekeeping,
-    canBook: false,
+    canBook: true,
   },
 ];
