@@ -43,3 +43,31 @@ FR-AU-01–03 · NFR-03, 06 · `python -m pytest -q tests/test_auth.py`
 - Duplicate room number rejection: Passed
 - Receptionist and housekeeping read-only access: Passed
 - Peer review: Pending
+### Student verification — v0.3.0
+
+- Owner: Anas Alseddah
+- Environment: Windows, Python 3.12.10, Node.js 26.15.1
+- Automated tests: 10 passed, 1 warning in 3.38s
+- Vite production build: Passed in 2.21s
+- Database initialization: Passed
+- Public availability search: Passed
+- Room type and guest count filtering: Passed
+- Date validation: Passed
+- Available room quantities and pricing: Passed
+- Staff authentication and room management regression: Passed
+
+#### Availability performance benchmark
+
+Command: `python -m tests.measure`
+
+| Metric | Result |
+|---|---:|
+| Measured requests | 100 |
+| Median response time | 84.00 ms |
+| 95th percentile | 104.46 ms |
+| Maximum response time | 111.62 ms |
+
+All measured search requests completed within the
+two-second target under the synthetic benchmark conditions.
+
+Peer review and booking integration remain pending.
