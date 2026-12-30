@@ -67,7 +67,7 @@ def post(db, folio, kind, description, price, day, key):
 
 def open_folio(db, stay, reservation):
     """One accommodation line per booked night, at the booked rate."""
-    require(reservation.nightly_rate is not None, "This booking has no saved rate.")
+    require(reservation.rate is not None, "This booking has no saved rate.")
     folio = Folio(stay_id=stay.id, status="Open", opened_at=now(db))
     db.add(folio)
     db.flush()
@@ -78,7 +78,7 @@ def open_folio(db, stay, reservation):
             folio,
             "Accommodation",
             "Room night",
-            reservation.nightly_rate,
+            reservation.rate,
             day,
             f"night:{stay.id}:{day}",
         )

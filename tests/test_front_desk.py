@@ -1,3 +1,4 @@
+import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
@@ -9,7 +10,8 @@ from src.backend import front_desk
 from src.backend.auth import StaffUser
 from src.backend.billing import Folio, FolioCharge
 from src.backend.core import ZONE, AuditEvent
-from src.backend.inventory import Reservation, Room, RoomHistory, Stay
+from src.backend.demo import add_bookings
+from src.backend.inventory import Guest, Reservation, Room, RoomStatusHistory, Stay
 
 URL = "/api/front-desk"
 # The shared clock starts on 1 June 2030 at 10:00, so DEMO-TODAY arrives on 1 June.
@@ -27,11 +29,19 @@ def room(db, number):
     return db.scalar(select(Room).where(Room.number == number))
 
 
-def arrive(c, db, reference="DEMO-TODAY", number="101", verified=True):
-    return c.post(
-        f"{URL}/reservations/{booking(db, reference).id}/check-in",
-        json={"room_id": room(db, number).id, "verified": verified},
+def arrive(c, db, reference="DEMO-TODAY", number="101", version=None):
+    db.expire_all()
+    r = booking(db, reference)
+    reply = c.post(
+        f"{URL}/reservations/{r.id}/check-in",
+        json={
+            "room_id": room(db, number).id,
+            "verified": True,
+            "version": version or r.version,
+        },
     )
+    db.expire_all()
+    return reply
 
 
 def leave(c, stay, **extra):
@@ -39,6 +49,12 @@ def leave(c, stay, **extra):
     return c.post(
         f"{URL}/stays/{stay}/check-out", json={"expected_total": total, **extra}
     )
+
+
+@pytest.fixture(autouse=True)
+def bookings(db):
+    add_bookings(db)
+    db.commit()
 
 
 @pytest.fixture
@@ -72,7 +88,7 @@ def test_check_in_records_everything(desk, db, clock):
     assert r.status_code == 200
     s = db.get(Stay, r.json()["id"])
     clerk = db.scalar(select(StaffUser).where(StaffUser.username == "desk"))
-    assert (s.verified_by, s.identity_verified, s.checked_in_at) == (
+    assert (s.staff_id, s.identity_verified, s.checked_in_at) == (
         clerk.id,
         True,
         clock[0],
@@ -89,9 +105,11 @@ def test_check_in_records_everything(desk, db, clock):
 def test_identity_is_required(desk, db):
     before = db.scalar(select(func.count()).select_from(Stay))
     url = f"{URL}/reservations/{booking(db, 'DEMO-TODAY').id}/check-in"
-    assert desk.post(url, json={"room_id": room(db, "101").id}).status_code == 422
-    assert desk.post(url, json={"verified": True}).status_code == 422
-    r = desk.post(url, json={"verified": False})  # a refusal needs no room
+    seen = {"version": booking(db, "DEMO-TODAY").version}
+    missing = desk.post(url, json=seen | {"room_id": room(db, "101").id})
+    assert missing.status_code == 422
+    assert desk.post(url, json=seen | {"verified": True}).status_code == 422
+    r = desk.post(url, json=seen | {"verified": False})  # a refusal needs no room
     assert r.status_code == 409 and "ID" in r.json()["detail"]
     db.expire_all()
     assert booking(db, "DEMO-TODAY").status == "Confirmed"
@@ -119,7 +137,7 @@ def test_unsuitable_rooms(desk, db, number, reason):
 
 
 def test_inactive_and_dirty_rooms(desk, db):
-    room(db, "101").is_active = False
+    room(db, "101").active = False
     room(db, "102").cleaning = "Dirty"
     db.commit()
     assert "Inactive" in arrive(desk, db, number="101").json()["detail"]
@@ -153,17 +171,21 @@ def test_one_winner_for_a_room(browser, db, clock):
     rival = booking(db, "DEMO-YESTERDAY")
     rival.arrival += timedelta(days=1)
     rival.departure += timedelta(days=1)
+    booking(db, "DEMO-TODAY").contact = "new@example.com"  # bump the version too
     db.commit()
     target = room(db, "101").id
     urls = [
         f"{URL}/reservations/{booking(db, x).id}/check-in"
         for x in ("DEMO-TODAY", "DEMO-YESTERDAY")
     ]
+    versions = {booking(db, x).version for x in ("DEMO-TODAY", "DEMO-YESTERDAY")}
+    body = {"room_id": target, "verified": True, "version": versions.pop()}
+    assert not versions  # both bookings use the same version, so one body fits both
     db.rollback()
     clients = [browser("desk"), browser("desk")]
     with ThreadPoolExecutor(2) as pool:
         codes = pool.map(
-            lambda p: p[0].post(p[1], json={"room_id": target, "verified": True}),
+            lambda p: p[0].post(p[1], json=body),
             zip(clients, urls),
         )
         assert sorted(x.status_code for x in codes) == [200, 409]
@@ -177,7 +199,7 @@ def test_database_blocks_double_assignment(desk, db, stay):
         Stay(
             reservation_id=booking(db, "DEMO-SUITE").id,
             room_id=first.room_id,
-            verified_by=first.verified_by,
+            staff_id=first.staff_id,
             identity_verified=True,
             checked_in_at=first.checked_in_at,
             status="CheckedIn",
@@ -199,13 +221,16 @@ def test_checkout_updates_everything(browser, db, clock, stay):
     folio = db.scalar(select(Folio).where(Folio.stay_id == stay))
     assert folio.status == "Closed" and r.json()["folio"]["subtotal"] == 80000
     assert room(db, "101").cleaning == "Dirty"
-    past = db.scalar(select(RoomHistory))
+    past = db.scalar(
+        select(RoomStatusHistory).order_by(RoomStatusHistory.id.desc())
+    )
+    before, after = json.loads(past.before), json.loads(past.after)
     assert (past.actor_type, past.staff_id) == ("SYSTEM", None)
-    assert (past.before["cleaning"], past.after["cleaning"]) == ("Inspected", "Dirty")
+    assert (before["cleaning"], after["cleaning"]) == ("Inspected", "Dirty")
     assert db.scalar(select(AuditEvent).where(AuditEvent.action == "stay.check_out"))
     # The room is free, but it stays blocked until it is cleaned and inspected.
     assert not front_desk.active_stay(db, room(db, "101"))
-    blocked = front_desk.room_problem(db, room(db, "101"), room(db, "101").room_type_id)
+    blocked = front_desk.room_problem(db, room(db, "101"), room(db, "101").type_id)
     assert blocked == "Not ready (Dirty)"
     again = desk.post(f"{URL}/stays/{stay}/check-out", json={"expected_total": 80000})
     assert again.status_code == 409
@@ -286,4 +311,111 @@ def test_today_and_unknown_records(desk, db):
     assert desk.get(f"{URL}/arrivals/NOPE").status_code == 404
     assert desk.get(f"{URL}/stays/999").status_code == 404
     url = f"{URL}/reservations/999/check-in"
-    assert desk.post(url, json={"room_id": 1, "verified": True}).status_code == 404
+    body = {"room_id": 1, "verified": True, "version": 1}
+    assert desk.post(url, json=body).status_code == 404
+
+
+def test_one_stay_for_a_booking(browser, db, clock):
+    move(clock, 1, 14)
+    r = booking(db, "DEMO-TODAY")
+    url = f"{URL}/reservations/{r.id}/check-in"
+    bodies = [
+        {"room_id": room(db, n).id, "verified": True, "version": r.version}
+        for n in ("101", "102")
+    ]
+    clients = [browser("desk"), browser("desk")]
+    with ThreadPoolExecutor(2) as pool:
+        codes = pool.map(lambda p: p[0].post(url, json=p[1]), zip(clients, bodies))
+        assert sorted(x.status_code for x in codes) == [200, 409]
+    made = db.scalars(select(Stay.id).where(Stay.reservation_id == r.id)).all()
+    folios = db.scalar(select(func.count()).where(Folio.stay_id.in_(made)))
+    assert len(made) == 1 and folios == 1
+
+
+def test_changed_booking_needs_a_new_id_check(desk, db):
+    """The booking is linked to another guest while the first name is on the screen."""
+    seen = desk.get(f"{URL}/arrivals/DEMO-TODAY").json()
+    other = Guest(name="Other Person", phone="0791111111", email="o@example.org")
+    db.add(other)
+    db.flush()
+    booking(db, "DEMO-TODAY").guest_id = other.id
+    db.commit()
+    before = db.scalar(select(func.count()).select_from(Stay))
+    r = arrive(desk, db, version=seen["version"])
+    assert r.status_code == 409 and "Check the ID again" in r.json()["detail"]
+    url = f"{URL}/reservations/{seen['id']}/check-in"
+    refused = desk.post(url, json={"verified": False, "version": seen["version"]})
+    assert refused.status_code == 409 and "changed" in refused.json()["detail"]
+    db.expire_all()
+    assert db.scalar(select(func.count()).select_from(Stay)) == before
+    assert booking(db, "DEMO-TODAY").status == "Confirmed"
+    fresh = desk.get(f"{URL}/arrivals/DEMO-TODAY").json()
+    assert fresh["guest"] == "Other Person"
+    assert arrive(desk, db, version=fresh["version"]).status_code == 200
+
+
+def suites(c, day):
+    params = dict(
+        arrival=f"2030-06-{day:02}", departure=f"2030-06-{day + 1:02}", party=4
+    )
+    found = c.get("/api/availability", params=params).json()
+    return sum(x["remaining"] for x in found)
+
+
+def test_overdue_guest_keeps_the_room(browser, db, clock):
+    """The hotel has one suite. DEMO-SUITE is booked for the night of 1 June."""
+    move(clock, 1, 14)
+    key = arrive(browser("desk"), db, "DEMO-SUITE", "301").json()["id"]
+    guest = browser()
+    assert suites(guest, 2) == 1
+    move(clock, 2, 11, 59)  # normal turnover: tonight can still be sold
+    assert suites(guest, 2) == 1
+    assert not browser("desk").get(f"{URL}/today").json()["stays"][-1]["overdue"]
+    move(clock, 2, 12)
+    assert suites(guest, 2) == 0 and suites(guest, 3) == 1
+    assert browser("desk").get(f"{URL}/today").json()["stays"][-1]["overdue"]
+    move(clock, 3, 9)  # after midnight the guest is still in the room
+    assert suites(guest, 3) == 0 and suites(guest, 4) == 1
+    assert leave(browser("desk"), key).status_code == 200
+    assert suites(guest, 3) == 1
+
+
+def test_overdue_guest_blocks_a_new_hold(browser, db, clock):
+    from tests.test_booking import payload
+
+    move(clock, 1, 14)
+    arrive(browser("desk"), db, "DEMO-SUITE", "301")
+    move(clock, 2, 15)
+    tonight = payload(arrival="2030-06-02", departure="2030-06-04")
+    r = browser().post("/api/holds", json=tonight)
+    assert r.status_code == 409 and "Sold out" in r.json()["detail"]
+    tomorrow = payload(arrival="2030-06-03", departure="2030-06-04")
+    assert browser().post("/api/holds", json=tomorrow).status_code == 200
+
+
+def test_zero_late_fee(browser, clock, stay, monkeypatch):
+    monkeypatch.setattr(front_desk, "LATE_PERCENT", 0)
+    move(clock, 3, 14, 1)
+    seen = browser("desk").get(f"{URL}/stays/{stay}").json()["checkout"]
+    assert seen["charges"] == [] and "No late fee" in seen["note"]
+
+
+@pytest.mark.parametrize("text", ["-50", "101", "abc", "", "1.5"])
+def test_wrong_settings_are_refused(monkeypatch, text):
+    monkeypatch.setenv("HOTEL_LATE_FEE_PERCENT", text)
+    with pytest.raises(ValueError, match="HOTEL_LATE_FEE_PERCENT"):
+        front_desk.setting("HOTEL_LATE_FEE_PERCENT", "50", 100)
+
+
+def test_missing_folio_is_reported(desk, db, stay):
+    folio = db.scalar(select(Folio).where(Folio.stay_id == stay))
+    for line in db.scalars(select(FolioCharge).where(FolioCharge.folio_id == folio.id)):
+        db.delete(line)
+    db.flush()
+    db.delete(folio)
+    db.commit()
+    assert desk.get(f"{URL}/stays/{stay}").status_code == 409
+    r = desk.post(f"{URL}/stays/{stay}/check-out", json={"expected_total": 80000})
+    assert r.status_code == 409 and "manager" in r.json()["detail"]
+    db.expire_all()
+    assert db.get(Stay, stay).status == "CheckedIn"

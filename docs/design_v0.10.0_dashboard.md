@@ -2,26 +2,96 @@
 
 **Owner:** Zein A. Sunoqrot  
 **Requirements:** `FR-OP-04`, `NFR-03`  
-**Diagram:** `uml/seq_dashboard.puml` (rendered in `uml/rendered/seq_dashboard.svg`)
+**Diagrams:** [seq_dashboard.puml](../uml/seq_dashboard.puml) ([rendered](../uml/rendered/seq_dashboard.svg)), [use_case_operations.puml](../uml/use_case_operations.puml) ([rendered](../uml/rendered/use_case_operations.svg))  
+**Status:** Phase 1 correction, pending review by Mohammad (Increments 7–8). Formulas are proposals until the team agrees. Section 7 lists what is still open.
 
-## 1. Access Control & Date Filters
-- **Authorized Role:** `Hotel Manager` only (enforced server-side by FastAPI RBAC middleware; returns `403 Forbidden` for other roles).
-- **Date Range Semantics:** Half-open interval `[start_date, end_date)` where `start_date` is inclusive and `end_date` is exclusive.
-- **Default Period (`Today`):** When omitted, `start_date` defaults to **today** and `end_date` defaults to **tomorrow** (`today + 1 day`, representing 1 operational night/day).
-- **Range Validation:** Any request where `end_date <= start_date` (including equal dates representing zero nights) is rejected with `400 Bad Request`.
+## 1. Access and date filter
 
-## 2. Dashboard Metric Definitions & Sources
-| Metric | Definition / Formula | Source Tables |
+- **Role:** Hotel Manager only, checked by the backend before any hotel data is read. Requests use the staff session cookie from Increment 1.
+- **Period:** `[start_date, end_date)`. The start date is included and the end date is excluded, the same convention as reservations.
+- **Default:** today to tomorrow, which is one hotel night. "Today" is the hotel-local date, not the server's.
+- **Validation:** `end_date <= start_date` is rejected with `400 Bad Request`.
+
+## 2. Metrics, sources and periods
+
+| Metric | Definition | Source | Period |
+|---|---|---|---|
+| **Occupancy rate** | occupied room-nights ÷ eligible room-nights × 100 | `Stay`, `Room`, `RoomStatusHistory` | Selected period |
+| **Expected arrivals** | `Confirmed` reservations with `check_in_date` in the period | `Reservation` | Selected period |
+| **Expected departures** | `CheckedIn` stays whose reservation has `check_out_date` in the period | `Stay`, `Reservation` | Selected period |
+| **Earned revenue** | Accommodation + extras − credits, from folio lines dated in the period | `FolioCharge`, `Folio`, `Stay` | Selected period |
+| **Room readiness** | Number of active rooms in each current condition | `Room`, `Stay` | **Now**, not affected by the date filter |
+
+### Occupancy
+
+- A room-night is **occupied** when an actual stay covers that night. The arrival night counts and the departure date does not.
+- A room-night is **eligible** when the room was active and `InService` on that date. Past dates use `RoomStatusHistory`, because `Room` holds only the current condition.
+- If there are no eligible room-nights, show the rate as unavailable (proposed) instead of 0%.
+
+### Expected arrivals and departures
+
+These count what is **still expected**. A reservation leaves the arrivals count once the guest checks in, and a stay leaves the departures count once the guest checks out. They are not historical totals.
+
+## 3. Earned revenue and advance payments
+
+Money received and money earned are different things.
+
+| | Advance booking payment | Earned revenue |
 |---|---|---|
-| **Occupancy Rate (%)** | `(Occupied Room-Nights in [start_date, end_date) / Available Active Room-Nights in [start_date, end_date)) * 100`. For historical or multi-day ranges, available active room-nights are derived from historical room status timelines (`Room` active flag + `RoomStatusHistory`) rather than current `Room.status` alone, excluding nights where a room was `Out-of-Order` or inactive on those dates. | `Stay`, `Room`, `RoomStatusHistory` |
-| **Expected Arrivals** | Count of `Confirmed` reservations with `check_in_date` within `[start_date, end_date)` | `Reservation` |
-| **Expected Departures** | Count of active `CheckedIn` stays with `check_out_date` within `[start_date, end_date)` | `Stay`, `Reservation` |
-| **Recognized Revenue** | Sum of earned accommodation room-night charges and posted ancillary service charges accrued during `[start_date, end_date)` (net of charge credits/adjustments). Unearned advance deposits collected for future stays outside the period are excluded from recognized revenue. | `Folio`, `FolioCharge`, `Stay` |
-| **Room Readiness Summary** | Real-time count of active physical rooms grouped across all five operational states coordinated with Increment 9 (`Inspected`, `Clean`, `Dirty`, `Occupied`, `Out-of-Order`) | `Room` |
+| Recorded in | `PaymentTransaction` | `FolioCharge` |
+| When | Before the booking is confirmed | On the `service_date` of each night or extra |
+| On the dashboard | **Not counted** | Counted |
 
-## 3. API Endpoint Contract (Planned)
-- **Endpoint:** `GET /api/dashboard/metrics?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD`
-- **Responses:**
-  - `200 OK`: JSON object returning `occupancy_rate`, `expected_arrivals`, `expected_departures`, `recognized_revenue`, and `room_readiness` counts (`inspected`, `clean`, `dirty`, `occupied`, `out_of_order`).
-  - `400 Bad Request`: Returned when `end_date <= start_date` or date format is invalid.
-  - `403 Forbidden`: Returned when caller is not authenticated as `Hotel Manager`.
+- Accommodation is stored as one line per night with its own `service_date` ([billing rules](billing_rules.md)), so a stay that crosses the period counts only the nights inside it.
+- All nights are posted at check-in, including nights that have not happened yet. **Proposed:** never count a line dated after today.
+- `Credit` lines reduce revenue. Payments, refunds and reversals are not revenue lines.
+- **Proposed:** show revenue before tax.
+
+## 4. Room readiness
+
+Increment 9 stores cleaning and operational status separately and derives occupancy from an active stay. **Proposed:** the dashboard shows each active room once, using the first match:
+
+1. `OutOfOrder`
+2. `Occupied`, when the room has an active stay
+3. Its cleaning status: `Inspected`, `Clean` or `Dirty`
+
+This is a display rule only. It does not add `Occupied` to the room fields. The five counts add up to the number of active rooms.
+
+## 5. Planned API
+
+`GET /api/dashboard/metrics?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD`
+
+| Response | When |
+|---|---|
+| `200 OK` | Returns `occupancy_rate`, `expected_arrivals`, `expected_departures`, `recognized_revenue` and `room_readiness` (`inspected`, `clean`, `dirty`, `occupied`, `out_of_order`) |
+| `400 Bad Request` | Invalid date or `end_date <= start_date` |
+| `401 Unauthorized` | No session, or it is expired or revoked |
+| `403 Forbidden` | Signed in, but not a Hotel Manager |
+
+`recognized_revenue` is the earned revenue defined in Section 3. The field name is unchanged from the first version.
+
+## 6. UC-OP-02 — View operations dashboard
+
+| Field | Description |
+|---|---|
+| **Actor** | Hotel Manager |
+| **Trigger** | The manager opens the dashboard or changes the dates |
+| **Precondition** | Manager is signed in with an active session |
+| **Main flow** | 1. Manager selects a period or keeps the default. 2. Backend checks the session and role. 3. It validates the dates. 4. It calculates the period metrics from stored records. 5. It counts the current room conditions. 6. Manager sees the results with the period shown. |
+| **Alternatives** | No valid session: `401`. Another role: `403`. Invalid period: `400`. No hotel data is returned in these cases. |
+| **Postcondition** | Nothing is changed. The dashboard is read-only. |
+
+**Worked example.** Two eligible rooms over two nights give 4 eligible room-nights. One room is occupied on both nights and the other is empty, so occupancy is 2 ÷ 4 = **50%**. The stay costs 40.000 JOD per night with two extras at 2.500, so earned revenue for the period is **85.000 JOD** before tax. A deposit paid now for a future stay leaves the 85.000 unchanged.
+
+## 7. Open decisions
+
+| Topic | Decision needed | With |
+|---|---|---|
+| Occupancy denominator | How to count a room blocked for only part of a day, and same-day changes | Mohammad |
+| Zero eligible rooms | Confirm showing "unavailable" | Mohammad |
+| Revenue | Confirm the pre-tax figure and the rule about future-dated lines | Mohammad |
+| Non-refunded bookings | Whether a payment kept after a late cancellation or `NoShow` counts as revenue. It has no stay or folio, so this design does not count it | Yousef, Mohammad |
+| Readiness order | Confirm the display order in Section 4 | Mohammad |
+| Error codes | Whether an unreadable date returns `400` or the framework's validation code | Anas |
+
+This document describes a design. Dashboard code and tests belong to `v0.10.0`.

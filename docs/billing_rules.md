@@ -1,0 +1,136 @@
+# Increment 8 — Billing and Payments: Rules
+
+**Owner:** Mohammad Ameerah
+**Scope:** `v0.8.0-design`
+**Requirements:** FR-BL-01–05, FR-CI-03–04, NFR-03, NFR-04
+**Design sources:** [class diagram](../uml/class_billing.puml), [billing ERD](../uml/erd_billing.drawio), [billing sequence](../uml/seq_billing.puml), [payment states](../uml/uml/state_payment.puml), [check-in/check-out sequence](../uml/seq_checkin_checkout.puml)
+**Status:** Proposed working decisions, pending review by Yousef (Increment 5) and Zein (Increment 10). Section 11 lists what is still open.
+
+## 1. Currency and rounding
+
+- Currency is JOD with 3 decimal places (1 JOD = 1000 fils).
+- Money is stored as an exact decimal (`DECIMAL(12,3)`) or integer fils, never as float.
+- Proposed rounding: round half up, applied once to the tax on the invoice subtotal. Line totals are exact (quantity × unit price).
+
+## 2. Folio
+
+- Each stay has at most one folio, opened in the same transaction as check-in. `FOLIO.stay_id` is a unique foreign key.
+- States: `Open` (charges can be added) → `Closed` (at check-out).
+- A closed folio rejects new charges.
+- Accommodation charge = nights × `nightly_rate_snapshot` from the reservation, never the current room rate.
+- Nights = check-out date − check-in date (check-in inclusive, check-out exclusive).
+- Accommodation is stored as one line per night with its own `service_date`, so the dashboard can count only earned nights.
+
+## 3. Folio charges
+
+- Kinds: `Accommodation`, `Extra` and `Credit`. A `Credit` line lowers the charges, for example to correct a mistake on an open folio. It is not a payment.
+- Fields: kind, description, quantity (> 0), unit price (≥ 0), service date, posting time and unique `request_id`.
+- Only a receptionist can add charges. The audit event records who posted each one.
+- A repeated `request_id` returns the existing charge and never creates a duplicate.
+
+## 4. Tax and invoice
+
+- The tax rate is a configuration value. It is still open.
+- Proposed taxable amount: accommodation + extras − credit lines.
+- subtotal = sum of lines; tax = round_half_up(subtotal × rate, 3); total = subtotal + tax.
+- An invoice has a unique number and stores a snapshot of its lines, rate, subtotal, tax and total. Later changes never alter it.
+- A folio may have more than one invoice. Issuing another invoice does not add charges.
+- The invoice view shows the invoice number, booking reference, guest name, lines, subtotal, tax, total, net paid and balance due.
+- It never shows card data or the secret booking code.
+
+## 5. Payments (all simulated)
+
+The Backend API simulates payments in process. There is no gateway, bank connection, card number or CVV.
+
+- Kinds: `Booking` (mandatory, before confirmation), `Additional`, `Refund`, `Reversal`.
+- Statuses: `Pending`, `Successful`, `Failed`, `Reversed`, `Refunded`, `NeedsReconciliation`.
+- Every payment belongs to one reservation (`reservation_id`), so a booking payment can exist before the stay and its folio.
+- Every attempt has a unique `attempt_id`. Repeating it returns the original result.
+- The amount must be > 0. An additional payment cannot exceed the balance due.
+- Failed attempts are kept. The reservation stays `Pending` and its original five-minute deadline does not change. A retry uses a new `attempt_id`.
+
+### Counting a booking payment once
+
+At check-in the folio reads the settled payments through Stay → Reservation. It does not copy them into a folio line or create a second payment.
+
+- **Net paid** = successful `Booking` and `Additional` payments − completed refunds − completed reversals.
+- **Balance due** = invoice total − net paid.
+
+## 6. Reversals and reconciliation
+
+A refund or reversal is a **separate transaction** whose `original_id` points to the original payment on the same reservation.
+
+| Transaction | Completed status | Unknown or failed result |
+|---|---|---|
+| `Booking`, `Additional` | `Successful` | `Failed` if declined, `NeedsReconciliation` if unknown |
+| `Refund` | `Refunded` | `NeedsReconciliation` |
+| `Reversal` | `Reversed` | `NeedsReconciliation` |
+
+- The original payment stays `Successful`, so the adjustment is subtracted exactly once.
+- Create a reversal when a payment succeeded but the hold expired or the confirmation commit failed.
+- If the commit result itself is unknown, check it first. Do not reverse a payment for a booking that was confirmed.
+- An unresolved adjustment is not counted as paid back and is not repeated blindly. Resolve the same attempt to its verified result and audit the change.
+
+## 7. Refunds
+
+| Case | Refund |
+|---|---|
+| Confirmed booking cancelled at least 24 hours before 14:00 on the check-in date | 100% of the eligible net booking payment |
+| Cancelled less than 24 hours before, but before 14:00 | None |
+| At or after 14:00 on the check-in date | Ordinary cancellation is not allowed |
+| `NoShow` at noon the next day | None |
+| Unpaid `Pending` hold cancelled or expired | Nothing to refund. Reverse a payment that succeeds too late |
+| Date change to a cheaper stay | Refund the difference after the change commits |
+| Date change to a costlier stay | Collect the difference before the change commits. Reverse it if the change fails |
+
+- Total refunds and reversals can never exceed the original payments, including adjustments still waiting for reconciliation.
+- If a refund covers more than one original payment, create one linked refund per original.
+- When no refund is due, record the decision and reason in the audit event. Do not create a payment transaction of 0.
+- A failed refund does not undo a committed cancellation.
+
+## 8. Check-out (FR-CI-03, FR-CI-04)
+
+- Standard check-out is 12:00.
+- One transaction adds any agreed adjustment, closes the folio, sets the stay and reservation to `CheckedOut`, marks the room `Dirty` and writes the audit event. If any step fails, all are rolled back.
+- The system then shows the balance due.
+- Early and late fees are open. An agreed fee would be posted as an `Extra` line before the folio closes.
+
+## 9. Security and audit
+
+- Direct billing actions are receptionist-only and checked by the backend. Guest booking, change and cancellation requests can trigger only the payment or refund for that one booking.
+- Audit folio opened/closed, charge added, invoice issued, payment, reversal and refund (who, when, record, outcome). No secrets are logged.
+
+## 10. Worked example and design checks
+
+The 16% rate below is only an example, not an agreed rate.
+
+| Step | JOD |
+|---|---:|
+| 3 nights × 50.000 | 150.000 |
+| Extras | 22.500 |
+| Subtotal | 172.500 |
+| Tax at 16% | 27.600 |
+| Invoice total | 200.100 |
+| Booking payment already made | 150.000 |
+| Balance due | 50.100 |
+
+1. The booking payment lowers the balance once and appears as one transaction.
+2. A repeated charge request creates no second line, and a repeated `attempt_id` creates one transaction.
+3. A failed payment cannot confirm a booking and does not extend the hold.
+4. A payment that succeeds after expiry creates a linked reversal. An unknown reversal is flagged for reconciliation.
+5. Cancelling exactly 24 hours before gives a full refund. One minute later gives none.
+6. Refunds and reversals can never exceed what was paid.
+7. A closed folio rejects charges, and an issued invoice never changes.
+
+These are checks for the later working version. No tests have been run.
+
+## 11. Open decisions
+
+| Topic | Decision needed | With |
+|---|---|---|
+| Tax and rounding | Rate, taxable extras, and approval of half-up rounding on the subtotal | All |
+| Booking payment amount | Whether it covers accommodation only or includes tax | Yousef |
+| Early/late check-out | Allowed times and fees. Suggestion to discuss: up to 2 hours late is free, then a percentage of one night | All |
+| Unpaid balance | Whether check-out is blocked, or allowed with a recorded balance | Zein |
+| Early departure | Whether unused nights are credited | Yousef, Zein |
+| Reconciliation | Who resolves `NeedsReconciliation` and how | Yousef |

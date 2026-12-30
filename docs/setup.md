@@ -1,4 +1,4 @@
-# Start v0.1.0 · GP15
+# Start v0.6.0 · GP15
 
 ## Start on Windows in VS Code
 
@@ -33,7 +33,7 @@ python3.12 -m venv .venv
 A missing home page usually means the API was started before the build. Confirm the working directory and rebuild, restart and check `/api/health`. An empty catalog means the demo seed may have been omitted. Run initialization again against the same file. If a port is busy, stop the earlier server or change the Uvicorn port and use its built-in UI.
 
 
-Demo users are manager, desk and house. Synthetic passwords are Demo-manager-15, Demo-desk-15 and Demo-house-15 respectively. Use a fresh database path per stage. Only existing screens are registered. The configuration variables are illustrated in `config/demo.env.example`. Defaults assume a local, single-host training demo. Leave the app bound to loopback. Never use real personal information.
+Demo users are manager, desk and house. Synthetic passwords are Demo-manager-15, Demo-desk-15 and Demo-house-15 respectively. For the front desk, run `python -m src.backend.demo` instead of `src.backend.main --demo`. It adds the same records plus ready rooms and synthetic bookings around today, and skips bookings if any exist. Check-in opens at 14:00. Use a fresh database path per stage. Only existing screens are registered. The configuration variables are illustrated in `config/demo.env.example`. Defaults assume a local, single-host training demo. Leave the app bound to loopback. Never use real personal information.
 
 ## Decisions awaiting approval
 

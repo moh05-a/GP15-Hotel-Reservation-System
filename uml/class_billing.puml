@@ -1,0 +1,140 @@
+@startuml class_billing
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam defaultFontColor #172C40
+skinparam ArrowColor #46677E
+skinparam classBackgroundColor #F6FAFC
+skinparam classHeaderBackgroundColor #D3EDF0
+skinparam classBorderColor #276775
+skinparam noteBackgroundColor #FFF6DF
+skinparam noteBorderColor #C28B30
+skinparam nodesep 38
+skinparam ranksep 45
+hide circle
+hide empty members
+title Increments 7-8 - Folio, Invoice and Simulated Payments - Class Diagram
+
+class Reservation <<ref>>
+class Stay <<ref>>
+
+class Folio {
+  -folioId: UUID
+  -status: FolioStatus
+  -openedAt: Instant
+  -closedAt: Instant?
+  --
+  +subtotal(): Money
+  +close(now: Instant): void
+}
+class FolioCharge {
+  -chargeId: UUID
+  -requestId: UUID
+  -kind: ChargeKind
+  -description: String
+  -quantity: Integer
+  -unitPrice: Money
+  -serviceDate: Date
+  -postedAt: Instant
+  --
+  +lineTotal(): Money
+}
+class Invoice {
+  -invoiceId: UUID
+  -invoiceNumber: String
+  -issuedAt: Instant
+  -lineSnapshot: JSON
+  -subtotal: Money
+  -taxRate: Decimal
+  -tax: Money
+  -total: Money
+  --
+  +balance(netPaid: Money): Money
+}
+class PaymentTransaction {
+  -paymentId: UUID
+  -attemptId: UUID
+  -kind: PaymentKind
+  -status: PaymentStatus
+  -amount: Money
+  -createdAt: Instant
+  -updatedAt: Instant
+  -reason: String?
+  --
+  +isSettled(): Boolean
+  +markUncertain(): void
+}
+
+enum FolioStatus {
+  Open
+  Closed
+}
+enum ChargeKind {
+  Accommodation
+  Extra
+  Credit
+}
+enum PaymentKind {
+  Booking
+  Additional
+  Refund
+  Reversal
+}
+enum PaymentStatus {
+  Pending
+  Successful
+  Failed
+  Reversed
+  Refunded
+  NeedsReconciliation
+}
+
+class FrontDeskService <<service>> {
+  +findArrival(reference: String): ArrivalView
+  +checkIn(id: UUID, room: UUID, verified: Boolean): Stay
+  +checkOut(stay: UUID, now: Instant): DepartureResult
+}
+class BillingService <<service>> {
+  +openFolio(stay: UUID): Folio
+  +addCharge(id: UUID, line: ChargeData): FolioCharge
+  +totals(id: UUID): Totals
+  +invoice(id: UUID): Invoice
+  +finalizeFolio(stay: UUID, now: Instant): Money
+}
+class PaymentService <<service>> {
+  +attempt(id: UUID, amount: Money, key: UUID): PaymentTransaction
+  +reverse(payment: UUID, key: UUID): PaymentTransaction
+  +refund(id: UUID, amount: Money, key: UUID): PaymentTransaction[]
+}
+
+Reservation "1" -- "0..1" Stay
+Reservation "1" -- "0..*" PaymentTransaction
+Stay "1" -- "0..1" Folio
+Folio "1" *-- "1..*" FolioCharge
+Folio "1" -- "0..*" Invoice
+PaymentTransaction "0..1" -- "0..*" PaymentTransaction : original
+
+FrontDeskService ..> Reservation
+FrontDeskService ..> Stay
+FrontDeskService ..> BillingService
+BillingService ..> Folio
+BillingService ..> PaymentService
+PaymentService ..> PaymentTransaction
+
+Folio ..> FolioStatus
+FolioCharge ..> ChargeKind
+PaymentTransaction ..> PaymentKind
+PaymentTransaction ..> PaymentStatus
+
+note bottom of Invoice
+  Issued lines, rate and totals never change.
+end note
+note left of PaymentTransaction
+  Payments belong to the reservation, so a booking
+  payment can precede the stay. The folio reads it
+  through Stay and Reservation and counts it once.
+  Refund and Reversal reference the original debit.
+  The original debit stays Successful.
+end note
+@enduml

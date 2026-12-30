@@ -1,0 +1,34 @@
+@startuml use_case_operations
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam packageStyle rectangle
+skinparam ArrowColor #44627A
+skinparam usecaseBackgroundColor #E4F3F3
+skinparam usecaseBorderColor #216374
+skinparam nodesep 26
+skinparam ranksep 48
+title Increments 7-10 - Stays, Billing and Operations
+actor "Receptionist" as R
+actor "Housekeeping Staff" as H
+actor "Hotel Manager" as M
+rectangle "Hotel Reservation System" {
+  usecase "UC-CI-01\nCheck in guest" as CI01
+  usecase "UC-CI-02\nCheck out guest" as CI02
+  usecase "UC-BL-01\nOpen and review folio" as BL01
+  usecase "UC-BL-02\nPost extra charge" as BL02
+  usecase "UC-BL-03\nIssue or view invoice" as BL03
+  usecase "UC-BL-04\nRecord simulated payment" as BL04
+  usecase "UC-OP-01\nUpdate room condition" as OP01
+  usecase "UC-OP-02\nView operations dashboard" as OP02
+}
+R -- CI01
+R -- CI02
+R -- BL01
+R -- BL02
+R -- BL03
+R -- BL04
+H -- OP01
+M -- OP02
+CI01 .> BL01 : <<include>>
+@enduml

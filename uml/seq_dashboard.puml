@@ -1,38 +1,64 @@
-@startuml
-title Operations Dashboard Sequence Diagram (v0.10.0)
+@startuml seq_dashboard
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam ArrowColor #24556C
+skinparam noteBackgroundColor #FFF6DF
+skinparam noteBorderColor #C28B30
+skinparam sequenceParticipantBackgroundColor #DAEFF0
+skinparam sequenceParticipantBorderColor #256272
+skinparam sequenceGroupBackgroundColor #E9F2F6
+skinparam sequenceGroupHeaderFontColor #133E57
+skinparam sequenceLifeLineBorderColor #7894A3
+skinparam ParticipantPadding 12
+skinparam maxMessageSize 240
+title Increment 10 - Operations Dashboard Sequence Diagram (UC-OP-02)
+autonumber
+hide footbox
 
-actor "Hotel Manager" as Manager
-participant "Web Frontend\n(React + Vite)" as UI
-participant "Backend API\n(FastAPI)" as API
-participant "Auth Middleware\n(RBAC)" as Auth
-participant "Dashboard Service" as Service
-database "Application DB\n(SQLAlchemy)" as DB
+actor "Hotel Manager" as M
+boundary "Web Frontend" as UI
+control "Backend API" as API
+control "au : AuthService" as AU
+control "d : DashboardService" as D
+database "Application Database" as DB
 
-Manager -> UI : Open Operations Dashboard\n(optional start_date, end_date;\ndefaults to [today, tomorrow))
-UI -> API : GET /api/dashboard/metrics?start_date&end_date\n(with staff token)
-API -> Auth : Verify session & Hotel Manager role (FR-AU-02, NFR-03)
-
-alt Unauthorized or non-Manager role
-  Auth --> API : 403 Forbidden
-  API --> UI : Return 403 Error
-  UI --> Manager : Display "Access Denied"
-else Authorized Hotel Manager
-  Auth --> API : Role verified (Hotel Manager)
-  API -> API : Validate range (reject end_date <= start_date with 400)
-  API -> Service : get_dashboard_metrics(start_date, end_date)
-
-  Service -> DB : Query current room states & historical availability\n(Room, RoomStatusHistory)
-  DB --> Service : Current 5-state counts & historical active room-nights
-
-  Service -> DB : Query stays & reservations in [start_date, end_date)\n(Reservation, Stay)
-  DB --> Service : Occupied room-nights, arrivals, departures
-
-  Service -> DB : Query earned folio charges in [start_date, end_date)\n(Folio, FolioCharge, Stay)
-  DB --> Service : Recognized revenue (earned accommodation & services)
-
-  Service -> Service : Compute occupancy %, arrivals/departures,\nrecognized revenue & 5-state readiness summary
-  Service --> API : DashboardMetricsDTO (JSON)
-  API --> UI : 200 OK (Dashboard JSON)
-  UI --> Manager : Render KPI cards, readiness counts & summary
+M -> UI : Open dashboard, optional dates
+UI -> API : GET /api/dashboard/metrics with session cookie
+API -> AU : authorize(session, viewDashboard)
+AU -> DB : Check session, active account and role
+AU --> API : Hotel Manager identity or denial
+break Invalid session or forbidden role
+  API --> UI : 401 or 403, stop request
 end
+
+API -> API : Apply default [today, tomorrow) and validate dates
+alt end_date <= start_date or invalid date
+  API --> UI : 400, invalid period
+else Valid period
+  API -> D : metrics(range)
+  group For the selected period
+  D -> DB : Read stays, rooms and RoomStatusHistory
+  DB --> D : Occupied and eligible room-nights
+  D -> DB : Read Confirmed reservations and CheckedIn stays by planned dates
+  DB --> D : Expected arrivals and departures
+  D -> DB : Read folio lines by service date
+  DB --> D : Accommodation, extras and credits
+  end
+  group Right now, not filtered by dates
+  D -> DB : Read active rooms, both conditions and active stays
+  DB --> D : Current room conditions
+  end
+  D -> D : Calculate occupancy, earned revenue and readiness counts
+  D --> API : Metrics
+  API --> UI : 200, dashboard data
+end
+UI --> M : Show metrics with the period, or an error
+
+note over D, DB
+  Read-only. Advance payments are not read as revenue.
+  Earned revenue uses FolioCharge.service_date.
+  Occupied is derived from an active stay.
+  Open: partial-day blocks and zero eligible rooms.
+end note
 @enduml

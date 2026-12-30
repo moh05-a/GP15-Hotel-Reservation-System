@@ -117,7 +117,7 @@ function StayCard({ stay, submit }) {
           <button>Check out</button>
         </>
       ) : (
-        <p role="status">Checked out. The room is now free and Dirty.</p>
+        <p role="status">Checked out. The room was marked Dirty at checkout.</p>
       )}
     </form>
   );
@@ -128,6 +128,10 @@ export default function FrontDesk({ run }) {
     [found, setFound] = useState(null),
     [stay, setStay] = useState(null);
   const refresh = async () => setDay(await api("front-desk/today"));
+  const refreshSaved = () =>
+    refresh().catch(() => {
+      throw new Error("Saved, but the lists could not be refreshed.");
+    });
   useEffect(() => {
     run(refresh);
   }, []);
@@ -146,15 +150,22 @@ export default function FrontDesk({ run }) {
     run(() => fn(data));
   };
   async function checkIn(data) {
-    const result = await api(
-      "front-desk/reservations/" + found.id + "/check-in",
-      data.match === "yes"
-        ? { room_id: Number(data.room), verified: true }
-        : { verified: false },
-    );
+    let result;
+    try {
+      result = await api("front-desk/reservations/" + found.id + "/check-in", {
+        version: found.version,
+        ...(data.match === "yes"
+          ? { room_id: Number(data.room), verified: true }
+          : { verified: false }),
+      });
+    } catch (e) {
+      // Reload the booking and clear the form, so the ID is compared again.
+      await find(found.reference).catch(() => {});
+      throw e;
+    }
     setFound(null);
     setStay(result);
-    await refresh();
+    await refreshSaved();
   }
   async function checkOut(data) {
     try {
@@ -169,7 +180,7 @@ export default function FrontDesk({ run }) {
       await open(stay.id).catch(() => {});
       throw e;
     }
-    await refresh();
+    await refreshSaved();
   }
   return (
     <section className="stack">
@@ -209,7 +220,8 @@ export default function FrontDesk({ run }) {
                 className="alt"
                 onClick={() => run(() => open(s.id))}
               >
-                Room {s.room} · {s.booking.guest} · leaves {s.booking.departure}
+                Room {s.room} · {s.booking.guest} ·{" "}
+                {s.overdue ? "OVERDUE since" : "leaves"} {s.booking.departure}
               </button>
             ))}
           </div>

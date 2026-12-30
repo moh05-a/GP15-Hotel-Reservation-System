@@ -1,4 +1,44 @@
+import Rooms from "./Rooms";
+import Availability from "./Availability";
+import Guests from "./Guests";
+import Booking from "./Booking";
+import BookingChanges from "./BookingChanges";
 import FrontDesk from "./FrontDesk";
 export const pages = [
-  { id: "front-desk", title: "Front desk", allow: "desk", screen: FrontDesk },
+  {
+    id: "search",
+    title: "Find a room",
+    allow: "public",
+    screen: Availability,
+    canBook: true,
+  },
+  {
+    id: "reserve",
+    title: "Your hold",
+    allow: "public",
+    screen: Booking,
+    canBook: true,
+  },
+  {
+    id: "manage",
+    title: "Manage booking",
+    allow: "public",
+    screen: BookingChanges,
+    canBook: true,
+  },
+  { id: "rooms", title: "Rooms", allow: "staff", screen: Rooms, canBook: true },
+  {
+    id: "guests",
+    title: "Guests",
+    allow: "desk",
+    screen: Guests,
+    canBook: true,
+  },
+  {
+    id: "front-desk",
+    title: "Front desk",
+    allow: "desk",
+    screen: FrontDesk,
+    canBook: true,
+  },
 ];
