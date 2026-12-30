@@ -1,3 +1,3 @@
-from . import rooms, availability, guests
+from . import rooms, availability, guests, booking
 
-modules = [rooms, availability, guests]
+modules = [rooms, availability, guests, booking]
