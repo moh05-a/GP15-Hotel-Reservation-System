@@ -9,6 +9,8 @@ const DIRECTION = {
   Refund: "Money out · Refund to guest",
   Reversal: "Money out · Returned payment",
 };
+const unsettled = (x) =>
+  x.status === "Pending" || x.status === "NeedsReconciliation";
 // Request IDs without a clear answer yet. The next try sends the same ID, so it
 // cannot be recorded twice, even after another bill or screen was opened.
 const unanswered = new Map();
@@ -82,6 +84,7 @@ function InvoiceCard({ invoice, close }) {
 
 function Account({ account, act, openInvoice }) {
   const { folio, payments } = account;
+  const waiting = folio?.refunds.find(unsettled);
   return (
     <div className="stack">
       <div className="card stack">
@@ -141,7 +144,12 @@ function Account({ account, act, openInvoice }) {
             <button>Record payment</button>
           </form>
         )}
-        {folio?.balance < 0 && (
+        {waiting && (
+          <p>
+            Refund pending: {jod(waiting.amount)}. Do not return this money again.
+          </p>
+        )}
+        {folio?.balance < 0 && !waiting && (
           <form
             className="stack"
             onSubmit={act("refunds", "request_id", {
@@ -235,7 +243,9 @@ export default function Billing({ run }) {
     setInvoice(null);
     setNote("");
     setAccount(null);
-    setAccount(await load(reference));
+    const current = await load(reference);
+    setAccount(current);
+    return current;
   }
   // Nothing is sent again without the receptionist. First show the current bill.
   async function send(action, name, data) {
@@ -246,7 +256,7 @@ export default function Billing({ run }) {
       const path = `billing/folios/${account.folio.id}/${action}`;
       const result = await api(path, { ...data, [name]: id });
       unanswered.delete(slot);
-      return result;
+      return { result, id };
     } catch (problem) {
       const refused = problem.status < 500;
       if (refused) unanswered.delete(slot);
@@ -254,6 +264,11 @@ export default function Billing({ run }) {
       if (current) setAccount(current);
       await refresh().catch(() => {});
       if (refused) throw problem;
+      if (current?.folio?.refunds.some((x) => x.request_id === id)) {
+        // The refund was saved, so its state is known and it is not sent again.
+        unanswered.delete(slot);
+        return { result: {}, id };
+      }
       throw new Error(
         current
           ? "No clear answer. The bill below is up to date. Try again only if your entry is missing."
@@ -267,9 +282,10 @@ export default function Billing({ run }) {
     if (data.quantity) data.quantity = Number(data.quantity);
     run(async () => {
       setNote("");
-      const result = await send(action, name, data);
+      const { result, id } = await send(action, name, data);
+      let current;
       try {
-        await open(account.reference);
+        current = await open(account.reference);
         await refresh();
       } catch {
         throw new Error("Saved, but the bill did not reload. Find it again.");
@@ -280,7 +296,11 @@ export default function Billing({ run }) {
         setNote("That payment was reversed. Record it again.");
       if (result.payment === "NeedsReconciliation")
         setNote("No clear answer. Check the payment under “Needs review”.");
-      if (action === "refunds") setNote(`Refunded ${jod(result.refund)}.`);
+      if (action === "refunds") {
+        const saved = current.folio.refunds.find((x) => x.request_id === id);
+        const word = unsettled(saved) ? "Refund pending:" : "Refunded";
+        setNote(`${word} ${jod(saved.amount)}.`);
+      }
     });
   };
   function resolve(p, settled) {
