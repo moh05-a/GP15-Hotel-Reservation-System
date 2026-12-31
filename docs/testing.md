@@ -251,3 +251,51 @@ Environment: Linux, Python 3.13.18, Node 22.24.0. Full suite with v0.1.0–v0.8.
 - Browser: The agent demonstrated the screen on this local copy. The student's own check is pending
 - Integrated version: Pending
 - Peer review: Findings corrected, approval pending
+
+### v0.10.0 · Operations dashboard
+
+FR-OP-04 · NFR-03 · `python -m pytest -q tests/test_dashboard.py tests/integration/test_dashboard_flow.py`
+
+Environment: Linux, Python 3.13.18, Node 22.24.0. Full suite with v0.1.0–v0.9.0: 143 passed, one adapter warning. Vite production build passed. Before integration, the branch alone passed 41 tests.
+
+| Test | Classification | Expected and observed | Result |
+|---|---|---|---|
+| `test_manager_only` | API | 401 without a session, 403 for receptionist and housekeeping, before the dates are read. | Pass |
+| `test_invalid_periods` | API | Eight invalid periods return 400: equal, reversed, unreadable, impossible, another date format, longer than 366 nights, and the last possible date with and without an end. | Pass |
+| `test_default_is_the_hotel_day` | API with controlled clock | The default is one night from today in Amman, also just after midnight. | Pass |
+| `test_agreed_occupancy_example` | API / data integration | Two usable rooms over two nights with one occupied give 2 / 4 = 50%. | Pass |
+| `test_history_decides_past_capacity` | API / data integration | Past capacity follows blocks and deactivation: 6, 5, 4 and 5 rooms. | Pass |
+| `test_no_capacity_is_unavailable` | API / data integration | No usable rooms, no records or future nights give no rate. | Pass |
+| `test_stays_crossing_the_period` | API / data integration | Early departure, overdue guest and current stay are counted on the correct nights, once per room. | Pass |
+| `test_arrivals_and_departures` | API with controlled clock | Only expected guests in the period are counted. A lapsed booking leaves at noon the next day. | Pass |
+| `test_readiness_counts_each_active_room_once` | API / data integration | Five counts add up to the active rooms and ignore the period. | Pass |
+| `test_revenue_without_charges` | API / data integration | No folio lines give 0.000. A future period has no revenue figure. | Pass |
+| `test_revenue_from_folio_lines` | API with substituted folio lines | Two nights at 40.000 and two extras at 2.500 give 85.000. Credits reduce it and future lines wait. | Pass |
+| `test_dashboard_changes_nothing` | API / data integration | No audit or history rows are added. | Pass |
+| `test_late_arrival_does_not_change_the_past` | System, through the API | A guest booked for 10 June who checks in on 11 June does not occupy 10 June. The booked night is still charged. | Pass |
+| `test_revenue_follows_the_folio` | System, through the API | A paid booking earns 0.000 before check-in, 89.000 for the first night, 92.500 after two extras and a credit, and 181.500 with the second night. Another payment changes nothing. | Pass |
+| `test_early_and_overdue_departures` | System, through the API | A guest still in the room after 12:00 on the departure date occupies tonight and is counted as overdue, also on the next day. After check-out the night is free and the room is Dirty. | Pass |
+| `test_manager_and_front_desk_see_a_shortage` | System, through the API | Blocking a booked room shows the shortage on the dashboard and the front desk until the room returns. The manager can read the reason in the room history and is refused a change. | Pass |
+
+**Independent tally of a sample week.** Records written directly to a temporary database, 24 to 31 December 2026, six usable rooms.
+
+| Room | Stay | Nights in the period |
+|---|---|---:|
+| 101 | 25–28 December, checked out | 3 |
+| 102 | 27–31 December, in the hotel | 4 |
+| 103 | 29–30 December, due today | 1 |
+| Total | | 8 of 42 = 19.0% |
+
+The dashboard showed 8 of 42 and 19%, with two expected arrivals and one expected departure, matching the records.
+
+**Browser check by the agent (Chromium).** The Dashboard link appears for the manager only. Today, last seven nights, a chosen period and the invalid-period message worked. On the integrated version every navigation page opened for the receptionist, housekeeping and manager. No page errors, and no sideways scrolling at 390 px.
+
+**Peer review.** A teammate's review on 31 December 2026 found that a late arrival changed past occupancy, that two revenue tests failed with real billing, and that the date 9999-12-31 returned 503. All three were corrected. The late-arrival test fails on the old code and passes on the new code. The optional improvements were added too: the shortage warning on the front desk, room history for the manager and overdue departures. The agent opened all three in Chromium with no page errors and no sideways scrolling at 390 px.
+
+### Student verification — v0.10.0
+
+- Owner: Zein A. Sunoqrot
+- macOS, Python 3.11, branch before integration: 41 passed, build passed
+- Browser: The agent demonstrated the screen on this local copy. The student's own check is pending
+- Integrated version: Pending
+- Peer review: Findings corrected, approval pending

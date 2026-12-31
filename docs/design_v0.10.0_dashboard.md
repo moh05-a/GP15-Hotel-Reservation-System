@@ -3,7 +3,7 @@
 **Owner:** Zein A. Sunoqrot  
 **Requirements:** `FR-OP-04`, `NFR-03`  
 **Diagrams:** [seq_dashboard.puml](../uml/seq_dashboard.puml) ([rendered](../uml/rendered/seq_dashboard.svg)), [use_case_operations.puml](../uml/use_case_operations.puml) ([rendered](../uml/rendered/use_case_operations.svg))  
-**Status:** Phase 1 correction, pending review by Mohammad (Increments 7–8). Formulas are proposals until the team agrees. Section 7 lists what is still open.
+**Status:** Implemented in v0.10.0 with real stays and billing. The team still has to approve the formulas. Section 7 lists what is still open.
 
 ## 1. Access and date filter
 
@@ -21,16 +21,18 @@
 | **Expected departures** | `CheckedIn` stays whose reservation has `check_out_date` in the period | `Stay`, `Reservation` | Selected period |
 | **Earned revenue** | Accommodation + extras − credits, from folio lines dated in the period | `FolioCharge`, `Folio`, `Stay` | Selected period |
 | **Room readiness** | Number of active rooms in each current condition | `Room`, `Stay` | **Now**, not affected by the date filter |
+| **Overdue departures** | Guests still checked in after 12:00 on their departure date, whatever that date was | `Reservation` | **Now**, not affected by the date filter |
 
 ### Occupancy
 
 - A room-night is **occupied** when an actual stay covers that night. The arrival night counts and the departure date does not.
 - A room-night is **eligible** when the room was active and `InService` on that date. Past dates use `RoomStatusHistory`, because `Room` holds only the current condition.
+- **v0.10.0 rules (proposed):** a room's condition at the end of the day decides whether that night is eligible. An occupied night is always eligible. Nights after tonight are not measured. A stay starts at its recorded check-in date, so a late arrival does not fill the nights before it, even though billing charges them. An active stay counts up to its planned departure. A guest who is still in the room after 12:00 on that date keeps it for tonight, the same rule as availability.
 - If there are no eligible room-nights, show the rate as unavailable (proposed) instead of 0%.
 
 ### Expected arrivals and departures
 
-These count what is **still expected**. A reservation leaves the arrivals count once the guest checks in, and a stay leaves the departures count once the guest checks out. They are not historical totals.
+These count what is **still expected**. A reservation leaves the arrivals count once the guest checks in, and a stay leaves the departures count once the guest checks out. They are not historical totals. Expected departures covers planned dates in the period only, so a guest who was due on an earlier day appears in **overdue departures** instead.
 
 ## 3. Earned revenue and advance payments
 
@@ -45,7 +47,7 @@ Money received and money earned are different things.
 - Accommodation is stored as one line per night with its own `service_date` ([billing rules](billing_rules.md)), so a stay that crosses the period counts only the nights inside it.
 - All nights are posted at check-in, including nights that have not happened yet. **Proposed:** never count a line dated after today.
 - `Credit` lines reduce revenue. Payments, refunds and reversals are not revenue lines.
-- **Proposed:** show revenue before tax.
+- **Proposed:** show revenue before tax. The figure covers folio charges only, including booked nights kept after an early departure and late check-out charges.
 
 ## 4. Room readiness
 
@@ -57,7 +59,7 @@ Increment 9 stores cleaning and operational status separately and derives occupa
 
 This is a display rule only. It does not add `Occupied` to the room fields. The five counts add up to the number of active rooms.
 
-## 5. Planned API
+## 5. API
 
 `GET /api/dashboard/metrics?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD`
 
@@ -68,7 +70,11 @@ This is a display rule only. It does not add `Occupied` to the room fields. The 
 | `401 Unauthorized` | No session, or it is expired or revoked |
 | `403 Forbidden` | Signed in, but not a Hotel Manager |
 
-`recognized_revenue` is the earned revenue defined in Section 3. The field name is unchanged from the first version.
+`recognized_revenue` is the earned revenue defined in Section 3. The field name is unchanged from the first version. The response also returns the period and the two room-night counts behind the rate. A period is limited to 366 nights.
+
+**Connection to billing.** The dashboard uses `earned_lines(db, start, end)` from `billing.py`, which returns `(kind, amount)` for each folio line dated in `[start, end)`, with positive amounts in fils. `recognized_revenue` is `null` only for a period that has not started. `room_shortages` lists room types whose bookings need more rooms than are usable. `overdue_departures` is the current number of overdue guests.
+
+**Room history.** The manager can choose a room on the dashboard and read its history. It uses `GET /api/housekeeping/{room}/history` from Increment 9 and is read-only.
 
 ## 6. UC-OP-02 — View operations dashboard
 
@@ -87,11 +93,11 @@ This is a display rule only. It does not add `Occupied` to the room fields. The 
 
 | Topic | Decision needed | With |
 |---|---|---|
-| Occupancy denominator | How to count a room blocked for only part of a day, and same-day changes | Mohammad |
+| Occupancy denominator | Confirm the v0.10.0 rules in Section 2, including a room blocked for only part of a day | Mohammad |
 | Zero eligible rooms | Confirm showing "unavailable" | Mohammad |
 | Revenue | Confirm the pre-tax figure and the rule about future-dated lines | Mohammad |
 | Non-refunded bookings | Whether a payment kept after a late cancellation or `NoShow` counts as revenue. It has no stay or folio, so this design does not count it | Yousef, Mohammad |
 | Readiness order | Confirm the display order in Section 4 | Mohammad |
-| Error codes | Whether an unreadable date returns `400` or the framework's validation code | Anas |
+| Error codes | v0.10.0 returns `400` for an unreadable date. Other modules use `422` | Anas |
 
-This document describes a design. Dashboard code and tests belong to `v0.10.0`.
+The implementation is in `src/backend/dashboard.py` and `src/frontend/src/Dashboard.jsx`. Results are in [testing.md](testing.md).

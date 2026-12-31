@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Ban, Check, ClipboardCheck, History, Undo2, Wrench } from "lucide-react";
 import { api, fields } from "./api";
+import RoomHistory from "./RoomHistory";
 
 // The work lists hold only rooms that can be changed now.
 const open = (r) => r.active && !r.occupied && r.operational === "InService";
@@ -11,22 +12,6 @@ const filters = {
   Ready: (r) => !r.problem,
   "Out of order": (r) => r.operational === "OutOfOrder",
 };
-const events = {
-  CLEANING_UPDATED: "Cleaning updated",
-  ROOM_BLOCKED: "Blocked",
-  BLOCK_CLEARED: "Returned to service",
-  AUTO_CHECKOUT: "Guest checked out",
-};
-const time = (at) =>
-  new Date(at * 1000).toLocaleString("en-GB", {
-    timeZone: "Asia/Amman",
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-const condition = (s) =>
-  s
-    ? `${s.cleaning} · ${s.operational}${s.active ? "" : " · Inactive"}`
-    : "New room";
 
 export default function Housekeeping({ run }) {
   const [rooms, setRooms] = useState([]),
@@ -115,23 +100,7 @@ export default function Housekeeping({ run }) {
           </div>
         </form>
       )}
-      {log && (
-        <div className="card stack">
-          <h2>Room {log.number} history</h2>
-          {log.history.map((h) => (
-            <p key={h.id}>
-              <b>{events[h.after.event] || "Room record saved"}</b> ·{" "}
-              {time(h.at)} · {h.actor}
-              <br />
-              {condition(h.before)} → {condition(h.after)}
-              {h.after.reason && ` · ${h.after.reason}`}
-            </p>
-          ))}
-          <button className="alt" onClick={() => setLog(null)}>
-            Close history
-          </button>
-        </div>
-      )}
+      {log && <RoomHistory log={log} close={() => setLog(null)} />}
       {!shown.length && <p>No rooms in this list.</p>}
       <div className="grid">
         {shown.map((r) => {

@@ -191,6 +191,12 @@ export default function FrontDesk({ run }) {
     <section className="stack">
       <small>Reception · Arrivals and departures</small>
       <h1>Front desk</h1>
+      {day?.shortages.length > 0 && (
+        <p className="card">
+          <b>Room shortage: {day.shortages.join(", ")}.</b> Bookings need more
+          rooms than are usable. Tell the manager before the guests arrive.
+        </p>
+      )}
       <div className="grid">
         <div className="stack">
           <form

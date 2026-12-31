@@ -53,7 +53,9 @@ function App() {
         ? user?.role === "Receptionist"
         : p.allow === "house"
           ? user?.role === "HousekeepingStaff"
-          : !user || user.role === "Receptionist",
+          : p.allow === "manager"
+            ? user?.role === "HotelManager"
+            : !user || user.role === "Receptionist",
   );
   const nav = [
     ...visible,

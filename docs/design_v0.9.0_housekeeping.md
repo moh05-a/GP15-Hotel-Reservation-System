@@ -120,10 +120,10 @@ After the third event the room is `Clean` and `OutOfOrder` at the same time, and
 | Topic | Decision needed | With |
 |---|---|---|
 | Inspection authority | Which approved role may record `Inspected` | All |
-| Future blocks | Whether an `OutOfOrder` period reduces future room-type inventory, and what happens to existing `Confirmed` reservations. In v0.9.0 a block reduces availability on all nights until it is cleared. Bookings are kept, and housekeeping sees a room-shortage warning until it is resolved. The front desk screen does not show it yet, so housekeeping has to tell the receptionist | Anas, Mohammad |
+| Future blocks | Whether an `OutOfOrder` period reduces future room-type inventory, and what happens to existing `Confirmed` reservations. In v0.9.0 a block reduces availability on all nights until it is cleared. Bookings are kept, and a room-shortage warning stays until it is resolved. Housekeeping sees it from v0.9.0, and the front desk and the manager from v0.10.0 | Anas, Mohammad |
 | Occupied rooms | Whether cleaning can be recorded, or a block started, during a stay. Proposed: no | Mohammad |
 | New rooms | Starting condition. v0.2.0 creates rooms as `Clean` and `InService`, so they need an inspection before first use | Anas |
 | Error codes | One shared code for prohibited transitions. v0.9.0 returns `400` for prohibited changes and `422` for unknown values. Booking and check-in conflicts return `409` | Anas |
-| Manager and history | The manager may read room history through the API. No manager screen shows it yet | All |
+| Manager and history | The manager may read room history, and v0.10.0 shows it on the dashboard. The manager cannot change a room's condition | All |
 
 The implementation is in `src/backend/housekeeping.py` and `src/frontend/src/Housekeeping.jsx`. Results are in [testing.md](testing.md).
