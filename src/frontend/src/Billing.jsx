@@ -3,6 +3,15 @@ import { api, fields, key } from "./api";
 import { jod, when } from "./money";
 
 const STATUS = { NeedsReconciliation: "Needs review" };
+const DIRECTION = {
+  Booking: "Money in · Booking payment",
+  Additional: "Money in · Additional payment",
+  Refund: "Money out · Refund to guest",
+  Reversal: "Money out · Returned payment",
+};
+// Request IDs without a clear answer yet. The next try sends the same ID, so it
+// cannot be recorded twice, even after another bill or screen was opened.
+const unanswered = new Map();
 
 function Row({ label, value }) {
   return (
@@ -133,7 +142,12 @@ function Account({ account, act, openInvoice }) {
           </form>
         )}
         {folio?.balance < 0 && (
-          <form className="stack" onSubmit={act("refunds", "request_id")}>
+          <form
+            className="stack"
+            onSubmit={act("refunds", "request_id", {
+              expected_amount: -folio.balance,
+            })}
+          >
             <label>
               Reason
               <input name="reason" required minLength={3} maxLength={200} />
@@ -211,30 +225,55 @@ export default function Billing({ run }) {
     [account, setAccount] = useState(null),
     [invoice, setInvoice] = useState(null),
     [note, setNote] = useState("");
-  // The same key is sent again after a failed connection, so nothing is charged twice.
-  const [request, setRequest] = useState(key);
   const refresh = async () => setList(await api("billing"));
   useEffect(() => {
     run(refresh);
   }, []);
+  const load = (reference) =>
+    api("billing/bookings/" + encodeURIComponent(reference));
   async function open(reference) {
     setInvoice(null);
     setNote("");
     setAccount(null);
-    setAccount(await api("billing/bookings/" + encodeURIComponent(reference)));
-    setRequest(key());
+    setAccount(await load(reference));
   }
-  const act = (action, name) => (e) => {
+  // Nothing is sent again without the receptionist. First show the current bill.
+  async function send(action, name, data) {
+    const slot = `${account.folio.id}/${action}`;
+    const id = unanswered.get(slot) || key();
+    unanswered.set(slot, id);
+    try {
+      const path = `billing/folios/${account.folio.id}/${action}`;
+      const result = await api(path, { ...data, [name]: id });
+      unanswered.delete(slot);
+      return result;
+    } catch (problem) {
+      const refused = problem.status < 500;
+      if (refused) unanswered.delete(slot);
+      const current = await load(account.reference).catch(() => null);
+      if (current) setAccount(current);
+      await refresh().catch(() => {});
+      if (refused) throw problem;
+      throw new Error(
+        current
+          ? "No clear answer. The bill below is up to date. Try again only if your entry is missing."
+          : "No clear answer. Find the bill again and check it before you try again.",
+      );
+    }
+  }
+  const act = (action, name, extra) => (e) => {
     e.preventDefault();
-    const data = fields(e);
+    const data = { ...fields(e), ...extra };
     if (data.quantity) data.quantity = Number(data.quantity);
     run(async () => {
-      const result = await api(`billing/folios/${account.folio.id}/${action}`, {
-        ...data,
-        [name]: request,
-      });
-      await open(account.reference);
-      await refresh();
+      setNote("");
+      const result = await send(action, name, data);
+      try {
+        await open(account.reference);
+        await refresh();
+      } catch {
+        throw new Error("Saved, but the bill did not reload. Find it again.");
+      }
       if (action === "invoices") setInvoice(result);
       if (result.payment === "Failed") setNote("Payment declined. Try again.");
       if (result.payment === "Reversed")
@@ -282,14 +321,24 @@ export default function Billing({ run }) {
                     label={`${p.guest} · ${p.reference || "No booking"}`}
                     value={jod(p.amount)}
                   />
-                  <div className="actions">
-                    <button className="alt" onClick={() => resolve(p, true)}>
-                      Money received
-                    </button>
-                    <button className="alt" onClick={() => resolve(p, false)}>
-                      Not received
-                    </button>
-                  </div>
+                  <small>{DIRECTION[p.kind]}</small>
+                  {p.original_id ? (
+                    <div className="actions">
+                      <button className="alt" onClick={() => resolve(p, true)}>
+                        Money returned to guest
+                      </button>
+                      <span>If not returned yet, leave it here.</span>
+                    </div>
+                  ) : (
+                    <div className="actions">
+                      <button className="alt" onClick={() => resolve(p, true)}>
+                        Money received
+                      </button>
+                      <button className="alt" onClick={() => resolve(p, false)}>
+                        Not received
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
