@@ -1,6 +1,5 @@
 """Arrival and departure (FR-CI-01 to FR-CI-04). Rules: docs/front_desk_rules.md."""
 
-import json
 import os
 from datetime import timedelta
 
@@ -21,11 +20,12 @@ from .billing import (
     totals,
 )
 from .core import DB, Input, audit, now, require, today
+from .housekeeping import after_checkout as release_room
+from .housekeeping import assignment_problem as room_problem
 from .inventory import (
     Guest,
     Reservation,
     Room,
-    RoomStatusHistory,
     RoomType,
     Stay,
     arrival_at,
@@ -33,10 +33,8 @@ from .inventory import (
     no_show_at,
     overdue,
 )
-from .rooms import snapshot
 
 router = APIRouter(prefix="/api/front-desk")
-READY = {"Inspected"}  # design_v0.9.0_housekeeping.md: Clean is not enough
 
 def setting(name, default, high):
     text = os.getenv(name, default)
@@ -47,27 +45,6 @@ def setting(name, default, high):
 
 LATE_GRACE = setting("HOTEL_LATE_GRACE_MINUTES", "120", 720) * 60
 LATE_PERCENT = setting("HOTEL_LATE_FEE_PERCENT", "50", 100)
-
-
-def active_stay(db, room):
-    return db.scalar(
-        select(Stay.id).where(Stay.room_id == room.id, Stay.status == "CheckedIn")
-    )
-
-
-def room_problem(db, room, type_id):
-    """The shared assignment rule: why a room cannot be assigned, or None if it can."""
-    if room.type_id != type_id:
-        return "Not the reserved room type"
-    if not room.active:
-        return "Inactive"
-    if room.operational != "InService":
-        return "Out of order"
-    if active_stay(db, room):
-        return "Occupied"
-    if room.cleaning not in READY:
-        return f"Not ready ({room.cleaning})"
-    return None
 
 
 def arrival_problem(db, r):
@@ -263,22 +240,6 @@ def view_stay(key: int, db: DB):
     s = db.get(Stay, key)
     require(s, "Unknown stay.", 404)
     return stay_view(db, s)
-
-
-def release_room(db, room):
-    """Checkout leaves the room Dirty. v0.9.0 can replace this with its own service."""
-    before = snapshot(room)
-    room.cleaning = "Dirty"
-    after = json.loads(snapshot(room)) | {"event": "AUTO_CHECKOUT"}
-    db.add(
-        RoomStatusHistory(
-            room_id=room.id,
-            at=now(db),
-            actor_type="SYSTEM",
-            before=before,
-            after=json.dumps(after),
-        )
-    )
 
 
 class CheckOut(Input):

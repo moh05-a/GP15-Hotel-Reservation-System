@@ -45,6 +45,7 @@ FR-AU-01–03 · NFR-03, 06 · `python -m pytest -q tests/test_auth.py`
 - Duplicate room number rejection: Passed
 - Receptionist and housekeeping read-only access: Passed
 - Peer review: Pending
+
 ### Student verification — v0.3.0
 
 - Owner: Anas Alseddah
@@ -210,3 +211,43 @@ Agent run on 31 December 2026: Windows, Python 3.12, Node 22.20.0, with v0.1.0�
 **Third browser check (31 December 2026):** make settlement fail on a test server. The screen shows "Refund pending" and no refund button. After the maintenance command it shows the refund as completed and the bill as settled. No page errors.
 
 **Pending:** Mohammad's own browser check and Zein's review.
+
+### v0.9.0 · Housekeeping and room readiness
+
+FR-OP-01–03 · NFR-04 · `python -m pytest -q tests/test_housekeeping.py tests/integration/test_housekeeping_flow.py`
+
+Environment: Linux, Python 3.13.18, Node 22.24.0. Full suite with v0.1.0–v0.8.0: 120 passed, one adapter warning. Vite production build passed. Before integration, the branch alone passed 25 tests.
+
+| Test | Classification | Expected and observed | Result |
+|---|---|---|---|
+| `test_only_housekeeping_changes_rooms` | API / data integration | 401 without a session, 403 for receptionist and manager. No change and no history row. | Pass |
+| `test_cleaning_transitions` | API / data integration | All nine from/to pairs. Three are accepted with a history row and audit event. Six return 400 and change nothing. | Pass |
+| `test_block_and_return` | API / data integration | A reason is required and a past end date is refused. The room is Clean and OutOfOrder together. Returning it sets Dirty. | Pass |
+| `test_block_never_expires_by_itself` | API with controlled clock | The room stays blocked after its expected end date. | Pass |
+| `test_occupied_inactive_and_unknown_rooms` | API / data integration | Occupied and inactive rooms are refused and unchanged. An unknown room returns 404. | Pass |
+| `test_assignment_rule` | Data integration | Wrong type, inactive, blocked, unready and occupied rooms are refused. An inspected free room is accepted. | Pass |
+| `test_checkout_marks_room_dirty` | Data integration | The room becomes Dirty with a SYSTEM history row. A rollback leaves both unchanged. | Pass |
+| `test_shortage_warning_stays_until_resolved` | API / data integration | Blocking a booked room keeps the booking and shows a shortage on every later read, until the room returns. | Pass |
+| `test_history_view` | API / data integration | Newest first, with actor and old and new values. | Pass |
+| `test_room_through_a_whole_stay` | System, through the API | A paid booking is refused an uninspected room, checked in after inspection, protected while occupied, and checked out. One SYSTEM history row and one receptionist audit event are written. A refused check-out writes neither. | Pass |
+| `test_blocked_room_with_a_paid_booking` | System, through the API | The booking stays Confirmed, a new hold is refused and the room returns as Dirty. | Pass |
+
+**Room transitions compared with the API**
+
+| From | To Dirty | To Clean | To Inspected |
+|---|---|---|---|
+| Dirty | 400 | 200 | 400 |
+| Clean | 200 | 400 | 200 |
+| Inspected | 400 | 400 | 400 |
+
+**Browser check by the agent (Chromium).** The Housekeeping link appears for housekeeping only. Inspection, return to cleaning, block, past-date refusal, history and return to service worked. No page errors, and no sideways scrolling at 390 px.
+
+**Peer review.** A teammate's review on 31 December 2026 found two copies of the room rule and a warning that disappeared after a refresh. Both were corrected. Two simultaneous check-ins for one room are covered by the v0.7.0 tests.
+
+### Student verification — v0.9.0
+
+- Owner: Zein A. Sunoqrot
+- macOS, Python 3.11, branch before integration: 25 passed, build passed
+- Browser: The agent demonstrated the screen on this local copy. The student's own check is pending
+- Integrated version: Pending
+- Peer review: Findings corrected, approval pending

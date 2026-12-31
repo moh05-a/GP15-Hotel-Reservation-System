@@ -12,6 +12,7 @@ from src.backend.auth import StaffUser
 from src.backend.billing import Folio, FolioCharge
 from src.backend.core import ZONE, AuditEvent
 from src.backend.demo import add_bookings
+from src.backend.housekeeping import is_occupied
 from src.backend.inventory import Guest, Reservation, Room, RoomStatusHistory, Stay
 
 URL = "/api/front-desk"
@@ -231,7 +232,7 @@ def test_checkout_updates_everything(browser, db, clock, stay):
     assert (before["cleaning"], after["cleaning"]) == ("Inspected", "Dirty")
     assert db.scalar(select(AuditEvent).where(AuditEvent.action == "stay.check_out"))
     # The room is free, but it stays blocked until it is cleaned and inspected.
-    assert not front_desk.active_stay(db, room(db, "101"))
+    assert not is_occupied(db, room(db, "101"))
     blocked = front_desk.room_problem(db, room(db, "101"), room(db, "101").type_id)
     assert blocked == "Not ready (Dirty)"
     again = desk.post(f"{URL}/stays/{stay}/check-out", json=SEEN)

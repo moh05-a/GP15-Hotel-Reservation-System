@@ -100,8 +100,6 @@ This plan uses the requirement IDs in `docs/requirements.md` and the account-fre
 
 | Version | Owner | Scope | Status |
 |---|---|---|---|
-| | Version | Owner | Scope | Status |
-|---|---|---|---|
 | v0.1.0 | Anas Alseddah | Staff access and application setup | Merged and tagged |
 | v0.2.0 | Anas Alseddah | Rooms and rates | Merged and tagged |
 | v0.3.0 | Anas Alseddah | Availability search | Implemented and tested locally; peer review pending |
@@ -110,3 +108,4 @@ This plan uses the requirement IDs in `docs/requirements.md` and the account-fre
 | v0.6.0 | Yousef Taha | Booking viewing, modification and cancellation | Implemented and tested locally; PR pending |
 | v0.7.0 | Mohammad Ameerah | Arrival and departure | Implemented and tested with v0.1.0–v0.6.0; peer review pending |
 | v0.8.0 | Mohammad Ameerah | Billing and simulated payments | Implemented and tested with v0.1.0–v0.7.0; peer review pending |
+| v0.9.0 | Zein A. Sunoqrot | Housekeeping and room readiness | Implemented and tested with v0.1.0–v0.8.0; peer review pending |

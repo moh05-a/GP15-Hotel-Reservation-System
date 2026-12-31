@@ -1,3 +1,4 @@
+import Housekeeping from "./Housekeeping";
 import Rooms from "./Rooms";
 import Availability from "./Availability";
 import Guests from "./Guests";
@@ -47,6 +48,13 @@ export const pages = [
     title: "Billing",
     allow: "desk",
     screen: Billing,
+    canBook: true,
+  },
+  {
+    id: "housekeeping",
+    title: "Housekeeping",
+    allow: "house",
+    screen: Housekeeping,
     canBook: true,
   },
 ];
