@@ -59,6 +59,16 @@ class Folio(Base):
     status = Column(String, nullable=False, default="Open")
     opened_at = Column(Integer, nullable=False)
     closed_at = Column(Integer)
+    # Saved at checkout, so a later tax setting cannot change a closed bill.
+    tax_percent = Column(String)
+    tax = Column(Integer)
+    total = Column(Integer)
+    __table_args__ = (
+        CheckConstraint(
+            "status = 'Open' OR (closed_at IS NOT NULL AND tax_percent IS NOT NULL"
+            " AND tax IS NOT NULL AND total IS NOT NULL)"
+        ),
+    )
 
 
 class FolioCharge(Base):
@@ -96,6 +106,22 @@ class Invoice(Base):
     __table_args__ = (
         UniqueConstraint("folio_id", "request_id"),
         CheckConstraint("subtotal >= 0 AND tax >= 0 AND total = subtotal + tax"),
+    )
+
+
+class RefundRequest(Base):
+    """One row per accepted request, also when nothing was due."""
+
+    __tablename__ = "refund_request"
+    id = Column(Integer, primary_key=True)
+    folio_id = Column(ForeignKey("folio.id"), nullable=False)
+    request_id = Column(String, nullable=False)
+    reason = Column(String, nullable=False)
+    amount = Column(Integer, nullable=False)
+    at = Column(Integer, nullable=False)
+    __table_args__ = (
+        UniqueConstraint("folio_id", "request_id"),
+        CheckConstraint("amount >= 0"),
     )
 
 
@@ -165,6 +191,10 @@ def close_folio(db, stay, adjustments):
     require(folio and folio.status == "Open", "This stay has no open folio.")
     for n, item in enumerate(adjustments):
         post(db, folio, *item, f"checkout:{stay.id}:{n}")
+    db.flush()
+    charges = subtotal(db, folio)
+    folio.tax_percent, folio.tax = str(TAX), tax_on(charges)
+    folio.total = charges + folio.tax
     folio.status, folio.closed_at = "Closed", now(db)
     db.flush()
     audit(db, "folio.close", "Folio", folio.id)
@@ -210,6 +240,21 @@ def totals(db, r, charges):
     )
 
 
+def bill_of(db, r, folio):
+    """An open bill uses the current tax setting. A closed bill keeps its saved figures."""
+    if folio.status == "Open":
+        return totals(db, r, subtotal(db, folio))
+    paid = net_paid(db, r)
+    return dict(
+        subtotal=folio.total - folio.tax,
+        tax_percent=folio.tax_percent,
+        tax=folio.tax,
+        total=folio.total,
+        paid=paid,
+        balance=folio.total - paid,
+    )
+
+
 def earned_lines(db, start, end):
     """For the v0.10.0 dashboard: (kind, positive fils) for service dates in [start, end)."""
     return [
@@ -247,6 +292,44 @@ def payment_view(p):
     )
 
 
+def refund_views(db, r, folio):
+    """Each refund request with the real state of its linked refund transactions."""
+    found = []
+    for x in db.scalars(
+        select(RefundRequest)
+        .where(RefundRequest.folio_id == folio.id)
+        .order_by(RefundRequest.id)
+    ):
+        linked = f"refund:{r.id}:{refund_key(folio, x.request_id)}:"
+        states = {
+            p.status for p in transactions(db, r) if p.attempt_id.startswith(linked)
+        }
+        if not x.amount:
+            status = "NotDue"
+        elif states == {"Refunded"}:
+            status = "Refunded"
+        elif "NeedsReconciliation" in states:
+            status = "NeedsReconciliation"
+        else:
+            status = "Pending"
+        found.append(dict(request_id=x.request_id, amount=x.amount, status=status))
+    return found
+
+
+def refund_key(folio, request_id):
+    return f"folio-{folio.id}-{request_id}"
+
+
+def refund_answer(db, r, request):
+    view = account_view(db, r)
+    status = next(
+        x["status"]
+        for x in view["folio"]["refunds"]
+        if x["request_id"] == request.request_id
+    )
+    return view | dict(refund=request.amount, refund_status=status)
+
+
 def account_view(db, r):
     stay = db.scalar(select(Stay).where(Stay.reservation_id == r.id))
     folio = folio_of(db, stay) if stay else None
@@ -266,6 +349,7 @@ def account_view(db, r):
             id=folio.id,
             status=folio.status,
             lines=[line_view(x) for x in lines(db, folio)],
+            refunds=refund_views(db, r, folio),
             invoices=[
                 dict(id=i.id, number=i.number, issued_at=i.issued_at, total=i.total)
                 for i in db.scalars(
@@ -274,7 +358,7 @@ def account_view(db, r):
                     .order_by(Invoice.id)
                 )
             ],
-        ) | totals(db, r, subtotal(db, folio))
+        ) | bill_of(db, r, folio)
     return view
 
 
@@ -303,7 +387,7 @@ def overview(db: DB):
                 guest=db.get(Guest, r.guest_id).name,
                 room=db.get(Room, stay.room_id).number,
                 status=folio.status,
-                balance=totals(db, r, subtotal(db, folio))["balance"],
+                balance=bill_of(db, r, folio)["balance"],
             )
         )
     review = [
@@ -403,7 +487,7 @@ def issue_invoice(key: int, b: Request, db: DB):
     if old:
         return invoice_view(db, old)
     stay = db.get(Stay, folio.stay_id)
-    bill = totals(db, r, subtotal(db, folio))
+    bill = bill_of(db, r, folio)
     # Writes are serialized, so the next number cannot be taken twice.
     number = (db.scalar(select(func.max(Invoice.id))) or 0) + 1
     i = Invoice(
@@ -458,7 +542,7 @@ def take_payment(key: int, b: Payment, db: DB):
         paying = fils(b.amount)
         require(paying > 0, "The amount must be more than zero.", 422)
         require(
-            paying <= totals(db, r, subtotal(db, folio))["balance"],
+            paying <= bill_of(db, r, folio)["balance"],
             "The payment is more than the balance due.",
         )
         p = simulate(db, r, "Additional", paying, b.mode, attempt, fingerprint)
@@ -471,24 +555,39 @@ def take_payment(key: int, b: Payment, db: DB):
 
 class Refund(Request):
     reason: str = Field(min_length=3, max_length=200)
+    expected_amount: int = Field(ge=0, strict=True)  # fils shown to the receptionist
 
 
 @router.post("/folios/{key}/refunds")
 def refund_credit(key: int, b: Refund, db: DB):
-    """Return only what was paid above the current bill. The server sets the amount."""
+    """Return only what was paid above the bill. The server sets the amount."""
     folio, r = load(db, key)
-    request = f"folio-{folio.id}-{b.request_id}"
-    repeated = db.scalars(
-        select(PaymentTransaction.amount).where(
-            PaymentTransaction.attempt_id.startswith(
-                f"refund:{r.id}:{request}:", autoescape=True
-            )
+    # A repeated request keeps its first amount and reports the settlement state now.
+    old = db.scalar(
+        select(RefundRequest).where(
+            RefundRequest.folio_id == folio.id, RefundRequest.request_id == b.request_id
         )
-    ).all()
-    if repeated:
-        return account_view(db, r) | {"refund": sum(repeated)}
+    )
+    if old:
+        require(
+            (old.reason, old.amount) == (b.reason, b.expected_amount),
+            "This request was already used for another refund.",
+        )
+        return refund_answer(db, r, old)
     check_clear(db, r)
-    due = max(0, -totals(db, r, subtotal(db, folio))["balance"])
+    due = max(0, -bill_of(db, r, folio)["balance"])
+    require(
+        due == b.expected_amount,
+        "The amount to refund has changed. Check the bill and confirm again.",
+    )
+    request = RefundRequest(
+        folio_id=folio.id,
+        request_id=b.request_id,
+        reason=b.reason,
+        amount=due,
+        at=now(db),
+    )
+    db.add(request)
     audit(
         db,
         "refund.request" if due else "refund.not_due",
@@ -496,8 +595,11 @@ def refund_credit(key: int, b: Refund, db: DB):
         folio.id,
         detail=b.reason,
     )
-    queue_refund(db, r, due, request)
-    return account_view(db, r) | {"refund": due}
+    queue_refund(db, r, due, refund_key(folio, b.request_id))
+    db.flush()
+    # Settlement runs after this commit, so a new refund is still Pending here.
+    # Reading the bill again shows the final state.
+    return refund_answer(db, r, request)
 
 
 class Resolution(Input):

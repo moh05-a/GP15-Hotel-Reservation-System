@@ -6,7 +6,7 @@
 |---|---|---|
 | v0.1.0 | 6 | 6 passed in 1.26 s, one adapter warning. Vite production build passed. |
 | v0.7.0 | 40 | 71 passed, one adapter warning. Vite production build passed. |
-| v0.8.0 | 30 | 101 passed, one adapter warning. Vite production build passed. |
+| v0.8.0 | 36 | 107 passed, one adapter warning. Vite production build passed. |
 
 ## Commands and observations
 
@@ -172,7 +172,7 @@ Agent run on 30 December 2026, after merging `main` with v0.1.0–v0.6.0: Window
 
 FR-BL-01–05 · NFR-03, 04 · `python -m pytest -q tests/test_billing.py tests/integration/test_billing_flow.py`
 
-Agent run on 30 December 2026: Windows, Python 3.12, Node 22.20.0, with v0.1.0–v0.7.0. Tax is 16%.
+Agent run on 31 December 2026: Windows, Python 3.12, Node 22.20.0, with v0.1.0–v0.7.0. Tax is 16%.
 
 | Test | Classification | Expected and observed | Result |
 |---|---|---|---|
@@ -189,6 +189,12 @@ Agent run on 30 December 2026: Windows, Python 3.12, Node 22.20.0, with v0.1.0�
 | `test_uncertain_payment` | API / reconciliation | Block other payments and refunds until the result is recorded. No second attempt is created. | Pass |
 | `test_late_booking_payment_goes_back` | API / reconciliation | A payment confirmed after the hold ended is reversed. The booking stays Expired. | Pass |
 | `test_refund_only_returns_the_extra` | API / data integration | Refund 87.000 over two linked debits, once. With nothing extra, record the decision only. | Pass |
+| `test_repeated_zero_refund_stays_zero` | API / repeated request | A request that returned 0 still returns 0 after a later credit. A new request refunds 23.200 once. | Pass |
+| `test_refund_request_cannot_be_reused` | API / repeated request | The same request ID with another reason or amount gives 409. One refund exists. | Pass |
+| `test_refund_must_match_what_was_shown` | API / concurrency | A colleague's credit changes 11.600 to 23.200. The old amount is refused and nothing is refunded until the new amount is confirmed. | Pass |
+| `test_simultaneous_refunds` | Concurrency | The same request sent twice at once refunds 11.600 once. | Pass |
+| `test_failed_settlement_is_not_reported_as_refunded` | API / recovery | Settlement fails after the refund is saved. Every retry reports `Pending` and adds nothing. After recovery the same request reports `Refunded`, with one refund for each of the two debits. | Pass |
+| `test_closed_bill_keeps_its_tax` | API / data integration | Change the tax from 16% to 20% after check-out. The closed bill stays 92.800 in every view and limit. An open bill uses 20%. | Pass |
 | `test_checkout_closes_the_folio` | API / data integration | Add the late fee and show 36.000 due. Refuse checkout if a payment changed the balance after the preview. A closed folio refuses charges but accepts payment. | Pass |
 | `test_longer_stay` | End to end | Two nights extended to three, plus 2.500: total 185.600, paid 157.500, collect only 28.100. | Pass |
 | `test_shorter_again_then_cancelled` | End to end | Refund 52.500, then 105.000. The total returned is never more than the 157.500 paid. | Pass |
@@ -199,6 +205,10 @@ Agent run on 30 December 2026: Windows, Python 3.12, Node 22.20.0, with v0.1.0�
 **With the other branches:** v0.9.0 and v0.10.0 were added in a separate copy. All housekeeping and front desk tests passed. The dashboard showed 80.000 JOD from the demo folio. Two dashboard tests failed because they expect billing to be absent: `test_revenue_waits_for_billing` and `test_revenue_from_folio_lines`. They need an update in v0.10.0.
 
 **Agent browser check (headless Chrome, synthetic data):** add an extra, record a declined, an uncertain and an approved payment, issue an invoice, add a credit, refund 5.800 JOD and check out. All steps showed the expected text with no page errors.
+
+**Second browser check (31 December 2026):** lose the answer to a saved payment, retry a credit that never arrived, change a refund amount before confirming it, and settle a refund under "Needs review". The payment and the credit were each recorded once. The changed refund needed a new confirmation. No page errors.
+
+**Third browser check (31 December 2026):** make settlement fail on a test server. The screen shows "Refund pending" and no refund button. After the maintenance command it shows the refund as completed and the bill as settled. No page errors.
 
 **Pending:** Mohammad's own browser check and Zein's review.
 

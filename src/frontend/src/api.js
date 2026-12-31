@@ -11,7 +11,8 @@ export async function api(path, body, method = body ? "POST" : "GET") {
   if (!res.ok) {
     if (res.status === 401 && path !== "auth/me" && path !== "auth/login")
       window.dispatchEvent(new Event("signedOut"));
-    throw new Error(data.detail || "The hotel service is unavailable.");
+    const problem = new Error(data.detail || "The hotel service is unavailable.");
+    throw Object.assign(problem, { status: res.status });
   }
   return data;
 }

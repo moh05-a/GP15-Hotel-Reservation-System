@@ -31,6 +31,7 @@
 ## 4. Tax and invoice
 
 - The tax rate is a configuration value (`HOTEL_TAX_PERCENT`). See Section 11.
+- An open folio uses the current rate. Check-out saves the rate, tax and total on the folio. A later rate never changes a closed bill, its balance or its refund limit.
 - Proposed taxable amount: accommodation + extras − credit lines.
 - subtotal = sum of lines; tax = round_half_up(subtotal × rate, 3); total = subtotal + tax.
 - An invoice has a unique number and stores a snapshot of its lines, rate, subtotal, tax and total. Later changes never alter it.
@@ -85,6 +86,9 @@ A refund or reversal is a **separate transaction** whose `original_id` points to
 
 - Total refunds and reversals can never exceed the original payments, including adjustments still waiting for reconciliation.
 - If a refund covers more than one original payment, create one linked refund per original.
+- The receptionist confirms the amount shown. If the server calculates another amount, nothing is refunded and the bill must be checked again.
+- Every accepted refund request is saved with its reason and amount, also when the amount is 0. The same request always returns its first result. The same `request_id` with another reason or amount is refused.
+- A refund is saved as `Pending` first and settled right after. If settlement fails, it stays `Pending` and the bill shows "Refund pending". Repeating the request reports this state and creates nothing new. `python -m src.backend.maintenance` completes pending refunds.
 - When no refund is due, record the decision and reason in the audit event. Do not create a payment transaction of 0.
 - A failed refund does not undo a committed cancellation.
 
@@ -135,7 +139,8 @@ These values let the version run. The team still has to approve them.
 | Booking payment | Covers the room price without tax, as in v0.5.0. The tax is due during the stay | Yousef |
 | Late and early check-out | See [front_desk_rules.md](front_desk_rules.md) | All |
 | Unpaid balance | Check-out is allowed. The balance is shown and can be paid later | Zein |
-| Refund on a stay | Only the amount paid above the current bill. The server calculates it | Yousef |
+| Tax rate change | Open stays use the new rate. Closed stays keep the rate saved at check-out | All |
+| Refund on a stay | Only the amount paid above the bill. The server calculates it and the receptionist confirms it | Yousef |
 | Uncertain payment | The receptionist checks it and records "received" or "not received". Other payments and refunds for that booking wait | Yousef |
 
 ## 12. Implementation notes
@@ -148,4 +153,4 @@ These values let the version run. The team still has to approve them.
 - **Late success:** if an uncertain payment is confirmed but its booking or date change was never made, billing reverses it.
 - **Invoice:** lines, rate, totals, paid and balance due are a snapshot. If payments follow, the screen also shows the balance now.
 - **Check-out:** refused if the charges or payments changed after the receptionist saw them.
-- **Database:** billing adds new tables only. Start the demo with a new database file.
+- **Database:** billing adds the tables `folio`, `folio_charge`, `invoice` and `refund_request`. Start the demo with a new database file. A file made by an earlier v0.8.0 build has no saved tax columns and will not work.

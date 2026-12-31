@@ -142,9 +142,14 @@ end
 
 == Refund ==
 
-Receptionist -> UI: Request refund (folioId, reason)
-UI -> API: Submit refund request, requestId
+Receptionist -> UI: Confirm the amount shown (folioId, reason)
+UI -> API: Submit refund request, requestId, expected amount
 API -> API: Check staff role
+API -> DB: Find refund request by requestId
+note right of API
+  An identical retry returns the first result, also 0.
+  The same requestId with other details is refused.
+end note
 API -> PS: Determine amount paid above the bill
 PS -> DB: Load charges, payments, prior refunds
 DB --> PS: Data
@@ -154,10 +159,15 @@ note right of PS
   belong to Increment 6.
 end note
 
-alt Not eligible or amount is zero
-    PS --> API: Refund 0.000 JOD with reason
+alt Amount differs from the expected amount
+    PS --> API: Current amount
+    API --> UI: Refuse and ask for a new confirmation
+else Nothing to refund
+    PS --> API: Refund 0.000 JOD
+    API -> DB: Save request (amount 0), write audit record
     API --> UI: Display no-refund result
 else Eligible
+    API -> DB: Save request with linked Pending refund
     API -> PAY: Process simulated refund against original payment
     alt Refund successful
         PAY --> API: Refunded
@@ -175,7 +185,7 @@ end
 Receptionist -> UI: Check out stay
 UI -> API: Finalize folio (stayId)
 API -> FS: Close folio
-FS -> DB: Add any early/late checkout charge, set Closed
+FS -> DB: Add any early/late checkout charge,\nsave final tax rate, tax and total, set Closed
 DB --> FS: Closed, balance
 FS --> API: Final folio
 API --> UI: Show balance due or settled

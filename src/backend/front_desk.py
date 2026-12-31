@@ -11,6 +11,7 @@ from sqlalchemy import select
 from .auth import DESK, StaffUser, staff
 from .billing import (
     amount,
+    bill_of,
     close_folio,
     folio_of,
     lines,
@@ -122,7 +123,7 @@ def stay_view(db, s):
                 for x in lines(db, folio)
             ],
         )
-        | totals(db, r, subtotal(db, folio)),
+        | bill_of(db, r, folio),
         checkout=None,
     )
     if s.status == "CheckedIn":
