@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import func, select
 
-from src.backend import billing
+from src.backend import billing, payments
 from src.backend.billing import FolioCharge, Invoice, earned_lines
 from src.backend.core import ZONE, AuditEvent
 from src.backend.demo import add_bookings
@@ -318,6 +318,10 @@ def test_refund_only_returns_the_extra(desk, db, folio):
     charge(desk, folio, "75", 1, "Credit")
     # Bill: 5.000 + 0.800 = 5.800. Paid: 92.800. Refund: 87.000 over two debits.
     r = refund(desk, folio, 87000, "refund-0002").json()
+    assert [x["status"] for x in account(desk)["folio"]["refunds"]] == [
+        "NotDue",
+        "Refunded",
+    ]
     assert r["refund"] == 87000
     assert [(p.amount, p.status) for p in rows(db, "Refund")] == [
         (80000, "Refunded"),
@@ -374,6 +378,37 @@ def test_simultaneous_refunds(browser, desk, db, folio):
         replies = list(pool.map(lambda c: refund(c, folio, 11600), clients))
     assert [x.json()["refund"] for x in replies] == [11600, 11600]
     assert [p.amount for p in rows(db, "Refund")] == [11600]
+
+
+def test_failed_settlement_is_not_reported_as_refunded(
+    desk, app, db, folio, monkeypatch
+):
+    pay(desk, folio, "12.8")
+    charge(desk, folio, "75", 1, "Credit")  # 87.000 back, over two debits
+    settle = payments.settle
+
+    def interrupt(app, ids=None):
+        raise RuntimeError("simulated failure")
+
+    monkeypatch.setattr(payments, "settle", interrupt)
+    assert refund(desk, folio, 87000).status_code == 503
+    for _ in range(2):
+        again = refund(desk, folio, 87000).json()
+        assert (again["refund"], again["refund_status"]) == (87000, "Pending")
+    assert account(desk)["folio"]["refunds"] == [
+        dict(request_id="refund-0001", amount=87000, status="Pending")
+    ]
+    # A new request cannot refund it a second time.
+    assert refund(desk, folio, 87000, "refund-0002").status_code == 409
+    assert [p.status for p in rows(db, "Refund")] == ["Pending", "Pending"]
+
+    settle(app.state)  # the existing recovery
+    assert refund(desk, folio, 87000).json()["refund_status"] == "Refunded"
+    assert [(p.amount, p.status) for p in rows(db, "Refund")] == [
+        (80000, "Refunded"),
+        (7000, "Refunded"),
+    ]
+    assert account(desk)["folio"]["balance"] == 0
 
 
 def test_closed_bill_keeps_its_tax(browser, db, clock, folio, monkeypatch):
