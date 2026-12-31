@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { api, fields } from "./api";
+import { Feedback } from "./Feedback";
+import { api, fields, context } from "./api";
 import { jod, when } from "./money";
 
 function Booking({ b }) {
@@ -20,7 +21,7 @@ function Arrival({ found, submit }) {
       <h2>Arrival · {found.guest}</h2>
       <Booking b={found} />
       {found.problem ? (
-        <p role="status">{found.problem}</p>
+        <Feedback tone="warning">{found.problem}</Feedback>
       ) : (
         <>
           <label>
@@ -37,7 +38,7 @@ function Arrival({ found, submit }) {
             </select>
           </label>
           <p>Do not record the ID number or keep a picture of it.</p>
-          {match !== "no" && (
+          {match === "yes" && (
             <label>
               Room
               <select name="room" required>
@@ -51,10 +52,22 @@ function Arrival({ found, submit }) {
               </select>
             </label>
           )}
+          {match === "yes" && found.rooms.some((r) => r.problem) && (
+            <div>
+              <b>Unavailable rooms</b>
+              {found.rooms
+                .filter((r) => r.problem)
+                .map((r) => (
+                  <p key={r.id}>
+                    {r.number} · {r.problem}
+                  </p>
+                ))}
+            </div>
+          )}
           {ready.length === 0 && <p>No room of this type is ready.</p>}
           <button
             className={match === "no" ? "danger" : ""}
-            disabled={match !== "no" && ready.length === 0}
+            disabled={match === "yes" && ready.length === 0}
           >
             {match === "no" ? "Refuse arrival" : "Check in"}
           </button>
@@ -66,6 +79,7 @@ function Arrival({ found, submit }) {
 
 function StayCard({ stay, submit }) {
   const out = stay.checkout;
+  const balance = out?.balance ?? stay.folio.balance;
   return (
     <form className="card stack" onSubmit={submit}>
       <h2>
@@ -89,24 +103,52 @@ function StayCard({ stay, submit }) {
           {x.date} · {x.description} · {jod(x.amount)}
         </div>
       ))}
-      <b>Charges before tax: {jod(stay.folio.subtotal)}</b>
-      {!out && (
-        <p>
-          Total with tax: {jod(stay.folio.total)} · Paid: {jod(stay.folio.paid)}
-        </p>
-      )}
+      <div className="totals">
+        {out && (
+          <>
+            <p>{out.note}</p>
+            {out.charges.map((x, i) => (
+              <div key={i} className="line">
+                <span>
+                  {x.description} · {x.date}
+                </span>
+                <span>{jod(x.amount)}</span>
+              </div>
+            ))}
+          </>
+        )}
+        <div className="line">
+          <span>Subtotal</span>
+          <span>{jod(out?.total ?? stay.folio.subtotal)}</span>
+        </div>
+        <div className="line">
+          <span>Tax ({stay.folio.tax_percent}%)</span>
+          <span>
+            {jod(
+              out ? out.balance + stay.folio.paid - out.total : stay.folio.tax,
+            )}
+          </span>
+        </div>
+        <div className="line">
+          <span>Grand total</span>
+          <span>
+            {jod(out ? out.balance + stay.folio.paid : stay.folio.total)}
+          </span>
+        </div>
+        <div className="line">
+          <span>Net payments received</span>
+          <span>{jod(stay.folio.paid)}</span>
+        </div>
+        <b className="line">
+          <span>{balance < 0 ? "To refund" : "Balance due"}</span>
+          <span>{jod(Math.abs(balance))}</span>
+        </b>
+      </div>
+      <a className="btn alt" href={"#billing/" + stay.booking.reference}>
+        Open bill
+      </a>
       {out ? (
         <>
-          <p role="status">{out.note}</p>
-          {out.charges.map((x, i) => (
-            <div key={i}>
-              {x.date} · {x.description} · {jod(x.amount)}
-            </div>
-          ))}
-          {out.charges.length > 0 && (
-            <b>Charges after checkout: {jod(out.total)}</b>
-          )}
-          <b>Balance due with tax: {jod(out.balance)}</b>
           {out.timing === "Early" && (
             <label className="check">
               <input type="checkbox" name="early" required />
@@ -116,18 +158,24 @@ function StayCard({ stay, submit }) {
           <button>Check out</button>
         </>
       ) : (
-        <p role="status">
-          Checked out. The room was marked Dirty at checkout.{" "}
-          {stay.folio.balance > 0
-            ? `Balance due: ${jod(stay.folio.balance)}. Take the payment in Billing.`
-            : "Nothing is due."}
-        </p>
+        <Feedback>
+          Checked out. Room {stay.room} is dirty and awaiting housekeeping.{" "}
+          {balance > 0
+            ? "Collect the remaining balance in Billing."
+            : balance < 0
+              ? "Review the refund in Billing."
+              : "Bill settled."}
+        </Feedback>
       )}
     </form>
   );
 }
 
-export default function FrontDesk({ run }) {
+export default function FrontDesk({ run, param }) {
+  const [attempt, setAttempt] = useState(0);
+  const [tab, setTab] = useState(param ? "In house" : "Arrivals"),
+    [term, setTerm] = useState(""),
+    [success, setSuccess] = useState("");
   const [day, setDay] = useState(null),
     [found, setFound] = useState(null),
     [stay, setStay] = useState(null);
@@ -137,15 +185,20 @@ export default function FrontDesk({ run }) {
       throw new Error("Saved, but the lists could not be refreshed.");
     });
   useEffect(() => {
-    run(refresh);
+    run(async () => {
+      await refresh();
+      if (param) await open(param);
+    });
   }, []);
   async function find(reference) {
+    setSuccess("");
     setStay(null);
     setFound(null);
     setFound(await api("front-desk/arrivals/" + encodeURIComponent(reference)));
   }
   async function open(id) {
     setFound(null);
+    setSuccess("");
     setStay(await api("front-desk/stays/" + id));
   }
   const submit = (fn) => (e) => {
@@ -164,14 +217,25 @@ export default function FrontDesk({ run }) {
       });
     } catch (e) {
       // Reload the booking and clear the form, so the ID is compared again.
+      setAttempt((n) => n + 1);
       await find(found.reference).catch(() => {});
       throw e;
     }
     setFound(null);
     setStay(result);
+    setSuccess(result.booking.guest + " checked in · Room " + result.room);
     await refreshSaved();
   }
   async function checkOut(data) {
+    if (
+      !confirm(
+        "Complete checkout for room " +
+          stay.room +
+          " and send it to housekeeping?",
+      )
+    )
+      return;
+    setSuccess("");
     try {
       setStay(
         await api("front-desk/stays/" + stay.id + "/check-out", {
@@ -187,6 +251,25 @@ export default function FrontDesk({ run }) {
     }
     await refreshSaved();
   }
+  const items = {
+    Arrivals: day?.arrivals || [],
+    "In house": day?.stays || [],
+    Departures:
+      day?.stays.filter(
+        (s) => s.overdue || s.booking.departure <= context.today,
+      ) || [],
+  };
+  const filtered = items[tab].filter((x) => {
+    const b = x.booking || x;
+    return [b.guest, b.reference, x.room].some((t) =>
+      t?.toLowerCase().includes(term.trim().toLowerCase()),
+    );
+  });
+  function clearSelection() {
+    setStay(null);
+    setFound(null);
+    setSuccess("");
+  }
   return (
     <section className="stack">
       <small>Reception · Arrivals and departures</small>
@@ -197,58 +280,128 @@ export default function FrontDesk({ run }) {
           rooms than are usable. Tell the manager before the guests arrive.
         </p>
       )}
-      <div className="grid">
-        <div className="stack">
+      <div className="row">
+        {Object.keys(items).map((k) => (
+          <button
+            key={k}
+            aria-pressed={tab === k}
+            className={tab === k ? "" : "alt"}
+            onClick={() => {
+              setTab(k);
+              setTerm("");
+              clearSelection();
+            }}
+          >
+            {k} ({items[k].length})
+          </button>
+        ))}
+      </div>
+      <div className="grid split">
+        <div className="card stack">
           <form
-            className="card stack"
-            onSubmit={submit((d) => find(d.reference))}
+            className="stack"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const x = filtered[0];
+              if (x) run(() => (x.booking ? open(x.id) : find(x.reference)));
+              else if (term.trim()) run(() => find(term.trim()));
+            }}
           >
             <label>
-              Booking reference
-              <input name="reference" required maxLength={40} />
+              Guest name, reference or room
+              <input
+                type="search"
+                value={term}
+                onChange={(e) => {
+                  setTerm(e.target.value);
+                  clearSelection();
+                }}
+              />
             </label>
-            <button>Find booking</button>
+            <button>
+              {filtered.length
+                ? "Open first match"
+                : "Look up booking reference"}
+            </button>
           </form>
-          <div className="card stack">
-            <h2>Arrivals</h2>
-            {day?.arrivals.length === 0 && <p>No arrivals waiting.</p>}
-            {day?.arrivals.map((b) => (
-              <button
-                key={b.id}
-                className="alt"
-                onClick={() => run(() => find(b.reference))}
-              >
-                {b.guest} · {b.room_type} · {b.arrival}
-              </button>
-            ))}
-          </div>
-          <div className="card stack">
-            <h2>In house</h2>
-            {day?.stays.length === 0 && <p>No active stays.</p>}
-            {day?.stays.map((s) => (
-              <button
-                key={s.id}
-                className="alt"
-                onClick={() => run(() => open(s.id))}
-              >
-                Room {s.room} · {s.booking.guest} ·{" "}
-                {s.overdue ? "OVERDUE since" : "leaves"} {s.booking.departure}
-              </button>
-            ))}
+          {!day ? (
+            <p>Loading front desk…</p>
+          ) : !filtered.length ? (
+            <p>No matching {tab.toLowerCase()} records.</p>
+          ) : null}
+          <div className="choices">
+            {filtered.map((x) => {
+              const b = x.booking || x;
+              return (
+                <button
+                  key={x.id}
+                  className="alt"
+                  onClick={() =>
+                    run(() => (x.booking ? open(x.id) : find(x.reference)))
+                  }
+                >
+                  <b>
+                    {b.guest} · {x.room ? "Room " + x.room : b.room_type}
+                  </b>
+                  <span>
+                    {b.reference} ·{" "}
+                    {x.room
+                      ? (x.overdue ? "Overdue " : "Leaves ") + b.departure
+                      : b.arrival}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
-        {found && (
-          <Arrival key={found.id} found={found} submit={submit(checkIn)} />
-        )}
-        {stay && (
-          <StayCard key={stay.id} stay={stay} submit={submit(checkOut)} />
-        )}
-        {!found && !stay && (
-          <div className="card">
-            <h2>Start here</h2>
-            <p>Choose an arrival or a guest in house.</p>
-          </div>
-        )}
+        <div
+          className="detail stack"
+          key={found?.reference || stay?.id}
+          ref={(el) => {
+            if (el && (found || stay) && !el.dataset.open) {
+              el.dataset.open = "1";
+              el.scrollIntoView({ block: "start" });
+            }
+          }}
+        >
+          <Feedback>{success}</Feedback>
+          {found && (
+            <Arrival
+              key={found.id + ":" + found.version + ":" + attempt}
+              found={found}
+              submit={submit(checkIn)}
+            />
+          )}
+          {stay && (
+            <StayCard key={stay.id} stay={stay} submit={submit(checkOut)} />
+          )}
+          {!found && !stay && (
+            <div className="card stack">
+              <h2>{tab === "Arrivals" ? "Check in" : "Stay & check-out"}</h2>
+              <p>
+                {tab === "Arrivals"
+                  ? "Select a booking to verify identity and assign a ready room."
+                  : "Select a stay to view its bill or check out."}
+              </p>
+              {day && (
+                <div className="totals">
+                  <div className="line">
+                    <span>Waiting for check-in</span>
+                    <b>{day.arrivals.length}</b>
+                  </div>
+                  <div className="line">
+                    <span>Due to leave or overdue</span>
+                    <b>{items.Departures.length}</b>
+                  </div>
+                  <div className="line">
+                    <span>Overdue</span>
+                    <b>{day.stays.filter((s) => s.overdue).length}</b>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

@@ -7,11 +7,20 @@ export async function api(path, body, method = body ? "POST" : "GET") {
       : {},
     body: body ? JSON.stringify(body) : undefined,
   });
-  const data = await res.json().catch(() => ({}));
+  const data = await res.json().catch(() => {
+    // A truncated success response is an unknown outcome for a financial write.
+    if (res.ok)
+      throw new Error(
+        "Incomplete response. Check the last action before retrying.",
+      );
+    return {};
+  });
   if (!res.ok) {
     if (res.status === 401 && path !== "auth/me" && path !== "auth/login")
       window.dispatchEvent(new Event("signedOut"));
-    const problem = new Error(data.detail || "The hotel service is unavailable.");
+    const problem = new Error(
+      data.detail || "The hotel service is unavailable.",
+    );
     throw Object.assign(problem, { status: res.status });
   }
   return data;

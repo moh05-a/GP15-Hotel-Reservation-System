@@ -242,98 +242,6 @@ aside {
     gap: 10px;
   }
 }
-.landscape {
-  position: relative;
-  overflow: hidden;
-  border-radius: 22px;
-  background: linear-gradient(120deg, #f1e7d8, #fae8c9);
-  isolation: isolate;
-  min-height: 310px;
-  display: flex;
-  align-items: center;
-  padding: 36px 5% 60px;
-}
-.landscape .sky {
-  position: absolute;
-  width: 70%;
-  height: 100%;
-  bottom: 0;
-  right: 0;
-  z-index: -1;
-}
-.landscape h1 {
-  margin-top: 15px;
-  line-height: 1.08;
-}
-.finder {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1.1fr 1.1fr 0.6fr 1.2fr auto;
-  gap: 14px;
-  align-items: end;
-  margin: -62px 3% 22px;
-  padding: 22px;
-  box-shadow: 0 12px 28px #4c3a2412;
-}
-.finder label {
-  min-width: 0;
-}
-.room small {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.room b {
-  margin-top: auto;
-}
-.room span {
-  font-weight: 400;
-  color: #59665d;
-}
-@media (max-width: 1020px) {
-  .finder {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .finder button {
-    grid-column: span 2;
-  }
-  .landscape .sky {
-    width: 65%;
-  }
-  .landscape {
-    min-height: 270px;
-  }
-}
-@media (max-width: 700px) {
-  .landscape {
-    align-items: start;
-    min-height: 322px;
-    padding-top: 24px;
-  }
-  .landscape .sky {
-    width: 100%;
-  }
-  .landscape h1 {
-    font-size: 36px;
-  }
-  .finder {
-    margin: -29px 0 10px;
-    padding: 16px;
-    gap: 9px;
-  }
-  .finder input,
-  .finder select {
-    padding: 9px 5px;
-    font-size: 14px;
-    width: 100%;
-  }
-  .finder label {
-    font-size: 13px;
-  }
-  .landscape .eyebrow {
-    font-size: 10px;
-  }
-}
 .check {
   display: flex;
   flex-direction: row;
@@ -371,6 +279,741 @@ code {
 .actions > * {
   flex: 1;
 }
+:root {
+  --green: #103e33;
+  --gold: #945629;
+  --line: #dfe3db;
+  background: #faf8f2;
+  font-synthesis: none;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+:focus-visible {
+  outline: 3px solid #b97630;
+  outline-offset: 3px;
+}
+h2 {
+  margin: 0;
+}
+body {
+  min-width: 300px;
+}
+.bar,
+main,
+footer {
+  width: min(1200px, 90%);
+}
+.bar {
+  padding: 16px 0;
+}
+nav {
+  gap: 30px;
+}
+nav a,
+.eyebrow,
+.room small,
+.finder label > span,
+.guestCount > span,
+.identity,
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+nav a {
+  font-weight: 600;
+}
+nav a svg,
+.finder svg,
+.room small svg {
+  width: 17px;
+  height: 17px;
+}
+.site nav a[href="#staff"] {
+  border: 1px solid #b9c5bb;
+  padding: 9px 16px;
+  border-radius: 7px;
+}
+.site nav a[href="#staff"]:hover {
+  background: #f3f0e7;
+}
+.site .search {
+  padding-top: 0;
+}
+.site .search .landscape {
+  background:
+    linear-gradient(90deg, #0b221b66, transparent 80%),
+    url("/amman.webp") center 57% / cover;
+  margin-inline: calc((100% - 100vw) / 2);
+  color: #fffaf2;
+  display: flex;
+  align-items: center;
+  min-height: clamp(370px, 33vw, 520px);
+  padding: 45px 0 96px;
+}
+.site .search {
+  width: 100%;
+  overflow-x: clip;
+}
+.site .catalog {
+  width: min(1200px, 90%);
+  margin: auto;
+}
+.site .search aside {
+  max-width: 90%;
+  margin: 12px auto;
+}
+
+.landscape > div {
+  width: min(1200px, 90%);
+  margin: auto;
+}
+.landscape h1 {
+  font-size: clamp(50px, 5.5vw, 86px);
+  margin-top: 14px;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+.landscape .eyebrow {
+  color: #fbe0ac;
+  letter-spacing: 0.22em;
+}
+.finder {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.85fr 1.25fr auto;
+  align-items: end;
+  gap: 18px;
+  padding: 24px 26px;
+  box-shadow: 0 8px 28px #35372112;
+  margin: 22px 0 42px;
+  background: #fff;
+}
+.site .finder {
+  margin-top: -60px;
+}
+.finder label,
+.grid > *,
+.stack > *,
+.catalog,
+.identity,
+.tools {
+  min-width: 0;
+}
+.guestCount {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+  min-width: 0;
+}
+.finder label > span,
+.guestCount > span {
+  font-size: 14px;
+}
+.finder label > span svg,
+.guestCount > span svg {
+  color: var(--gold);
+}
+.finder input,
+.finder select,
+.finder > button,
+.counter {
+  height: 50px;
+  width: 100%;
+  border-radius: 7px;
+}
+.counter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #c5cfc7;
+  padding: 4px;
+}
+.counter button {
+  background: #edf2ee;
+  color: var(--green);
+  padding: 7px;
+  border-radius: 5px;
+}
+.counter button:disabled {
+  cursor: default;
+}
+.counter input {
+  appearance: textfield;
+  text-align: center;
+  border: 0;
+  padding: 0;
+  height: 34px;
+}
+.counter input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.catalogHeading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 24px 0;
+  scroll-margin: 18px;
+}
+.catalogHeading h2 {
+  font-size: clamp(32px, 3vw, 44px);
+  letter-spacing: -0.03em;
+  margin-top: 5px;
+}
+.catalogHeading p,
+.terms {
+  font-size: 15px;
+}
+.terms {
+  margin: -8px 0 22px;
+}
+.card {
+  border-radius: 12px;
+  box-shadow: 0 3px 8px #103e3304;
+}
+.room {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  background: white;
+}
+.photo {
+  width: 100%;
+  display: block;
+  aspect-ratio: 1.65;
+  object-fit: cover;
+}
+.room .stack {
+  padding: 22px;
+  flex: 1;
+  gap: 12px;
+}
+.room small {
+  letter-spacing: 0.09em;
+}
+.room p {
+  font-size: 15px;
+}
+.room h3 {
+  font-size: 28px;
+  letter-spacing: -0.025em;
+}
+.room b {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 19px;
+}
+.room b span {
+  font-size: 14px;
+  color: #53665d;
+  font-weight: 400;
+}
+.room button {
+  justify-content: space-between;
+}
+.room button.alt:hover,
+.alt:hover {
+  background: #d8e8dc;
+  filter: none;
+}
+.summary {
+  background: #fff;
+}
+.summary .photo {
+  border-radius: 7px;
+}
+.secret {
+  gap: 8px;
+}
+.secret > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.secret code {
+  flex: 1;
+  min-width: 120px;
+  font-size: 16px;
+}
+.site .manage form:only-of-type.card,
+.site .manage > fieldset > section > form {
+  max-width: 580px;
+}
+.site .manage > fieldset > section > form {
+  align-self: center;
+}
+.site .manage > fieldset > section:has(> form) {
+  max-width: 550px;
+  margin: 32px auto;
+}
+.site .manage > fieldset > section > form {
+  width: 100%;
+}
+.hero {
+  background:
+    linear-gradient(90deg, #13281ec9, transparent),
+    url("/amman.webp") center/cover;
+}
+.hero > div p,
+.hero h1 {
+  color: white;
+}
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 16px;
+  border: 1px solid;
+  border-left: 5px solid;
+  border-radius: 9px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  scroll-margin: 20px;
+}
+.notice svg {
+  margin-top: 2px;
+}
+.success {
+  background: #e2f4e9;
+  color: #135436;
+  border-color: #589776;
+}
+.warning {
+  background: #fff0ce;
+  color: #714607;
+  border-color: #cf922f;
+}
+.error,
+aside {
+  background: #ffedea;
+  color: #9a251d;
+  border-color: #c44136;
+}
+.portal {
+  background: #f4f6f5;
+  min-height: 100vh;
+  font-variant-numeric: tabular-nums;
+}
+.portal :is(h1, h2, h3) {
+  font-family: "DM Sans", sans-serif;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+}
+.portal h1 {
+  font-size: 34px;
+}
+.portal h2 {
+  font-size: 23px;
+}
+.portal h3 {
+  font-size: 19px;
+}
+.portal header {
+  background: #103e33;
+  color: white;
+}
+.portal .bar,
+.portal main,
+.portal footer {
+  width: min(1320px, 94%);
+}
+.portal header a,
+.portal .identity button {
+  color: #fff;
+}
+.portal header nav {
+  gap: 16px;
+}
+.portal header nav a {
+  color: #deeee9;
+  font-size: 14px;
+}
+.portal header nav a:is(.active, :hover) {
+  border-bottom-color: #edb476;
+  color: #ffd296;
+}
+.portal .brand svg {
+  color: #ffd296;
+}
+.identity {
+  font-size: 13px;
+  color: #dfeae3;
+  gap: 16px;
+}
+.portal .identity button {
+  font-size: 14px;
+}
+.portal .card {
+  background: #fff;
+  padding: 22px;
+}
+.portal button,
+.portal .btn {
+  font-size: 14px;
+  padding: 11px 16px;
+  border-radius: 7px;
+}
+.portal .quiet {
+  padding: 6px;
+}
+.portal .stack {
+  gap: 15px;
+}
+.portal .row > button {
+  flex: 0 1 auto;
+}
+.portal .row {
+  gap: 10px;
+}
+.portal .split {
+  grid-template-columns: minmax(300px, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+}
+.detail {
+  scroll-margin: 18px;
+}
+.choices {
+  max-height: 440px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.choices button {
+  display: block;
+  text-align: left;
+  overflow-wrap: anywhere;
+  background: #f1f5f3;
+}
+.choices button span {
+  display: block;
+  font-size: 13px;
+  color: #475c54;
+  margin-top: 4px;
+  font-weight: 400;
+}
+details[open] summary {
+  margin-bottom: 16px;
+}
+summary,
+.back {
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.record {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.link {
+  margin-top: 10px;
+  background: #f7f8f4 !important;
+}
+.totals {
+  font-variant-numeric: tabular-nums;
+  background: #f1f5f3;
+  border-radius: 8px;
+  padding: 16px;
+  line-height: 1.85;
+}
+.totals b .line,
+.totals b.line {
+  border-top: 1px solid #b9c6bd;
+  padding-top: 8px;
+  margin-top: 8px;
+  font-size: 18px;
+}
+.line,
+.actions {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.actions {
+  gap: 10px;
+}
+.actions > * {
+  min-width: min(100%, 145px);
+}
+.filters {
+  align-items: end;
+}
+.filters select,
+.filters input {
+  font-size: 14px;
+  padding: 10px;
+}
+.inventory {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.inventory article {
+  display: grid;
+  grid-template-columns: 180px 265px 1fr;
+  align-items: center;
+  padding: 13px 18px;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.inventory article + article {
+  border-top: 1px solid var(--line);
+}
+.inventory article:hover {
+  background: #f9faf7;
+}
+.inventory p {
+  font-size: 13px;
+  margin-top: 3px;
+}
+.badge {
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-block;
+  border-radius: 6px;
+  padding: 3px 10px;
+  background: #eef1ef;
+  color: #35423b;
+}
+[data-status="Ready"] {
+  background: #def3e7;
+  color: #18502c;
+}
+[data-status="Occupied"] {
+  background: #dfeeff;
+  color: #234a7c;
+}
+[data-status="Dirty"] {
+  background: #ffebd8;
+  color: #783500;
+}
+[data-status="Awaiting inspection"] {
+  background: #fff5c5;
+  color: #705204;
+}
+[data-status="Out of order"] {
+  background: #ffe4e4;
+  color: #8d1717;
+}
+.tools {
+  justify-content: end;
+  flex-wrap: wrap;
+}
+.portal .tools button {
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.portal .metric {
+  gap: 8px;
+  border-top: 3px solid #286d59;
+}
+.portal .metric:nth-child(2) {
+  border-top-color: #c0874b;
+}
+.metric p {
+  font-size: 14px;
+}
+.portal .metric h2 {
+  font-size: 30px;
+}
+.chart {
+  display: flex;
+  overflow-x: auto;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+.column {
+  flex: 1 0 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.track {
+  height: 120px;
+  display: flex;
+  align-items: end;
+  width: 65%;
+  background: #f0f3f0;
+  border-radius: 4px;
+}
+.track div {
+  width: 100%;
+  border-radius: 4px;
+}
+.green {
+  background: #27735b;
+}
+.gold {
+  background: #b56e32;
+}
+.negative {
+  background: #ba4533;
+}
+@media (max-width: 1130px) {
+  .finder {
+    gap: 10px;
+    padding: 18px;
+    grid-template-columns: 1fr 1fr 0.9fr 1.1fr;
+  }
+  .finder > button {
+    grid-column: 1/-1;
+  }
+  .portal .bar {
+    gap: 12px;
+  }
+  .portal nav {
+    order: 3;
+    width: 100%;
+  }
+  .inventory article {
+    grid-template-columns: 140px 220px 1fr;
+  }
+}
+@media (max-width: 820px) {
+  .finder {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .site nav {
+    gap: 14px;
+  }
+  .portal .split {
+    grid-template-columns: 100%;
+  }
+  .catalogHeading {
+    align-items: start;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .inventory article {
+    grid-template-columns: 1fr 1.4fr;
+  }
+  .tools {
+    grid-column: 1/-1;
+    justify-content: start;
+  }
+  .site .search .landscape {
+    min-height: 305px;
+    padding: 36px 0 80px;
+  }
+  .site .finder {
+    margin-top: -40px;
+    margin-bottom: 26px;
+  }
+  .site .search .landscape {
+    background-position: 62% center;
+  }
+  .portal .card {
+    padding: 16px;
+  }
+}
+@media (max-width: 640px) {
+  .site .bar,
+  .site main,
+  .site .catalog,
+  footer {
+    width: 92%;
+  }
+  .site .bar {
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 0;
+  }
+  .brand {
+    font-size: 28px;
+  }
+  .brand svg {
+    height: 30px;
+    width: 30px;
+  }
+  .site nav {
+    justify-content: center;
+    gap: 2px 14px;
+  }
+  .site nav a {
+    font-size: 13px;
+  }
+  .site nav a[href="#staff"] {
+    border: 0;
+    padding: 7px 0;
+    gap: 4px;
+  }
+  .site .search .landscape {
+    background-image:
+      linear-gradient(90deg, #191d11a6, transparent), url("/amman.webp");
+    min-height: 270px;
+  }
+  .landscape h1 {
+    font-size: 43px;
+  }
+  .finder {
+    padding: 14px;
+    gap: 10px;
+  }
+  .finder input,
+  .finder select {
+    font-size: 14px;
+    padding: 6px 3px;
+  }
+  .finder input,
+  .finder select,
+  .counter {
+    height: 44px;
+  }
+  .finder label > span {
+    font-size: 13px;
+  }
+  .counter input {
+    height: 33px;
+  }
+  .portal .identity {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .portal .brand span {
+    display: none;
+  }
+  .portal header nav {
+    gap: 2px 14px;
+  }
+  .inventory article {
+    grid-template-columns: 1fr 1.4fr;
+    padding: 12px;
+    font-size: 14px;
+  }
+  .portal .row > button {
+    flex: auto;
+  }
+  .portal .row > label {
+    flex-basis: 145px;
+  }
+  .portal .choices {
+    max-height: 285px;
+  }
+  .portal .filters label {
+    flex-basis: 42%;
+  }
+  .grid {
+    grid-template-columns: 100%;
+  }
+  .reserve .payment .summary {
+    order: 2;
+  }
+  .guestCount > span {
+    font-size: 13px;
+  }
+  .reserve .summary h3 {
+    font-size: 21px;
+  }
+}
 @media print {
   header,
   footer,
@@ -383,5 +1026,8 @@ code {
   }
   .invoice {
     border: 0;
+  }
+  .portal .split {
+    display: block;
   }
 }

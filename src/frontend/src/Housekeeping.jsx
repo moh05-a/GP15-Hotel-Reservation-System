@@ -1,6 +1,15 @@
 import React, { useEffect, useState } from "react";
-import { Ban, Check, ClipboardCheck, History, Undo2, Wrench } from "lucide-react";
+import {
+  Ban,
+  Check,
+  ClipboardCheck,
+  History,
+  Undo2,
+  Wrench,
+} from "lucide-react";
 import { api, fields } from "./api";
+import RoomList from "./RoomList";
+import { Feedback } from "./Feedback";
 import RoomHistory from "./RoomHistory";
 
 // The work lists hold only rooms that can be changed now.
@@ -34,7 +43,9 @@ export default function Housekeeping({ run }) {
       const r = await api(`housekeeping/${room.id}/${field}`, body, "PUT");
       setBlocking(null);
       setLog(null);
-      setMessage(`Room ${r.number} is now ${r.cleaning} and ${r.operational}.`);
+      setMessage(
+        `Room ${r.number} · ${r.cleaning} · ${r.operational === "InService" ? "In service" : "Out of order"}`,
+      );
       await load();
     });
   }
@@ -50,7 +61,7 @@ export default function Housekeeping({ run }) {
   const shown = rooms.filter(filters[filter]);
   return (
     <section className="stack">
-      <small>HousekeepingStaff · Room readiness</small>
+      <small>Room readiness</small>
       <h1>Housekeeping</h1>
       <div className="row">
         {Object.entries(filters).map(([name, match]) => (
@@ -71,7 +82,7 @@ export default function Housekeeping({ run }) {
           stays until the shortage is resolved.
         </p>
       )}
-      {message && <p role="status">{message}</p>}
+      <Feedback>{message}</Feedback>
       {blocking && (
         <form key={blocking.id} className="card stack" onSubmit={block}>
           <h2>Block room {blocking.number}</h2>
@@ -101,33 +112,12 @@ export default function Housekeeping({ run }) {
         </form>
       )}
       {log && <RoomHistory log={log} close={() => setLog(null)} />}
-      {!shown.length && <p>No rooms in this list.</p>}
-      <div className="grid">
-        {shown.map((r) => {
+      <RoomList rooms={shown}>
+        {(r) => {
           const free = r.active && !r.occupied;
           const cleanable = open(r);
           return (
-            <div className="card stack" key={r.id}>
-              <small>
-                {r.active ? "Active" : "Inactive"} ·{" "}
-                {r.occupied ? "Occupied" : "Vacant"}
-              </small>
-              <h3>Room {r.number}</h3>
-              <p>
-                {r.type}
-                <br />
-                Cleaning: <b>{r.cleaning}</b>
-                <br />
-                Operation: <b>{r.operational}</b>
-                {r.reason && (
-                  <>
-                    <br />
-                    {r.reason}
-                    {r.expected_end && ` (expected until ${r.expected_end})`}
-                  </>
-                )}
-              </p>
-              <p>{r.problem || "Ready for check-in."}</p>
+            <>
               {cleanable && r.cleaning === "Dirty" && (
                 <button
                   onClick={() => change(r, "cleaning", { cleaning: "Clean" })}
@@ -172,7 +162,9 @@ export default function Housekeeping({ run }) {
               {free && r.operational === "OutOfOrder" && (
                 <button
                   onClick={() =>
-                    change(r, "operation", { operational: "InService" })
+                    confirm(
+                      "Return room " + r.number + " to service for cleaning?",
+                    ) && change(r, "operation", { operational: "InService" })
                   }
                 >
                   <Wrench />
@@ -193,10 +185,10 @@ export default function Housekeeping({ run }) {
                 <History />
                 History {r.number}
               </button>
-            </div>
+            </>
           );
-        })}
-      </div>
+        }}
+      </RoomList>
     </section>
   );
 }

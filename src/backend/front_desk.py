@@ -51,7 +51,8 @@ LATE_PERCENT = setting("HOTEL_LATE_FEE_PERCENT", "50", 100)
 def arrival_problem(db, r):
     if r.status != "Confirmed":
         return f"This booking is {r.status} and cannot be checked in."
-    if now(db) < arrival_at(r.arrival):
+    demo_today = os.getenv("HOTEL_DEMO_EARLY_CHECKIN") == "1" and today(db) == r.arrival
+    if not demo_today and now(db) < arrival_at(r.arrival):
         return "Check-in opens at 14:00 on the arrival date."
     if now(db) >= no_show_at(r.arrival):
         return "The arrival deadline has passed. This booking is a no-show."

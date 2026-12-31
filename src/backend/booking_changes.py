@@ -20,7 +20,14 @@ from .core import (
     today,
 )
 from .inventory import Reservation, RoomType, arrival_at, no_show_at
-from .payments import check_clear, prior, queue_refund, reverse, simulate
+from .payments import (
+    PaymentTransaction,
+    check_clear,
+    prior,
+    queue_refund,
+    reverse,
+    simulate,
+)
 from .rooms import money
 
 router = APIRouter(prefix="/api/bookings")
@@ -86,6 +93,15 @@ def view(db, r):
         contact=r.contact,
         status=r.status,
         total=money(r.total),
+        refund_pending=bool(
+            db.scalar(
+                select(PaymentTransaction.id).where(
+                    PaymentTransaction.reservation_id == r.id,
+                    PaymentTransaction.kind == "Refund",
+                    PaymentTransaction.status.in_(["Pending", "NeedsReconciliation"]),
+                )
+            )
+        ),
         rate=money(r.rate),
         version=r.version,
         can_cancel=r.status == "Confirmed" and now(db) < arrival_at(r.arrival),

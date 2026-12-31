@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { api, fields, key } from "./api";
+import { Feedback } from "./Feedback";
+import { pendingOperations } from "./receipts";
 import { jod, when } from "./money";
 
 const STATUS = { NeedsReconciliation: "Needs review" };
@@ -11,9 +13,47 @@ const DIRECTION = {
 };
 const unsettled = (x) =>
   x.status === "Pending" || x.status === "NeedsReconciliation";
-// Request IDs without a clear answer yet. The next try sends the same ID, so it
-// cannot be recorded twice, even after another bill or screen was opened.
-const unanswered = new Map();
+const actions = ["charges", "payments", "refunds", "invoices"];
+const book = (a) =>
+  pendingOperations(sessionStorage, a.reference, a.folio.id, key);
+
+function outcome(action, result) {
+  if (action === "payments") {
+    switch (result.payment) {
+      case "Failed":
+        return ["error", "Payment declined. Try again."];
+      case "Reversed":
+        return [
+          "warning",
+          "Payment reversed. Check the balance before retrying.",
+        ];
+      case "NeedsReconciliation":
+        return [
+          "warning",
+          "Uncertain payment. Check Needs review before retrying.",
+        ];
+      default:
+        return ["success", "Payment recorded successfully."];
+    }
+  }
+  if (action === "refunds")
+    return unsettled(result)
+      ? ["warning", "Refund pending · " + jod(result.amount)]
+      : [
+          "success",
+          result.amount ? "Refunded · " + jod(result.amount) : "No refund due.",
+        ];
+  return [
+    "success",
+    action === "charges" ? "Bill updated. Line recorded." : "Invoice issued.",
+  ];
+}
+
+function Message({ note, area }) {
+  return note?.area === area ? (
+    <Feedback tone={note.tone}>{note.text}</Feedback>
+  ) : null;
+}
 
 function Row({ label, value }) {
   return (
@@ -26,11 +66,11 @@ function Row({ label, value }) {
 
 function Totals({ bill }) {
   return (
-    <div>
+    <div className="totals">
       <Row label="Subtotal" value={jod(bill.subtotal)} />
       <Row label={`Tax ${bill.tax_percent}%`} value={jod(bill.tax)} />
-      <Row label="Total" value={jod(bill.total)} />
-      <Row label="Paid" value={jod(bill.paid)} />
+      <Row label="Grand total" value={jod(bill.total)} />
+      <Row label="Net payments received" value={jod(bill.paid)} />
       <b>
         <Row
           label={bill.balance < 0 ? "To refund" : "Balance due"}
@@ -46,7 +86,7 @@ function Lines({ lines }) {
     <Row
       key={i}
       label={
-        `${x.date} · ${x.kind === "Credit" ? "Credit: " : ""}${x.description}` +
+        `${x.date} · ${x.kind} · ${x.description}` +
         (x.quantity > 1 ? ` · ${x.quantity} × ${jod(x.unit_price)}` : "")
       }
       value={jod(x.amount)}
@@ -82,13 +122,23 @@ function InvoiceCard({ invoice, close }) {
   );
 }
 
-function Account({ account, act, openInvoice }) {
+function Account({ account, act, openInvoice, note }) {
   const { folio, payments } = account;
   const waiting = folio?.refunds.find(unsettled);
+  const reviewing = payments.some((p) => p.status === "NeedsReconciliation");
   return (
     <div className="stack">
       <div className="card stack">
         <h2>{account.guest}</h2>
+        <a
+          className="back"
+          href={
+            account.stay_id ? "#front-desk/" + account.stay_id : "#front-desk"
+          }
+        >
+          ← Back to front desk
+        </a>
+        <Message note={note} area="top" />
         <p>
           <b>{account.reference}</b> · {account.status}
           {account.room && ` · Room ${account.room}`}
@@ -117,7 +167,13 @@ function Account({ account, act, openInvoice }) {
             value={jod(p.amount)}
           />
         ))}
-        {folio?.balance > 0 && (
+        <Message note={note} area="payments" />
+        {reviewing && note?.area !== "payments" && (
+          <Feedback tone="warning">
+            Check the unresolved payment in Needs review.
+          </Feedback>
+        )}
+        {folio?.balance > 0 && !reviewing && (
           <form
             key={"pay" + folio.balance}
             className="stack"
@@ -145,11 +201,13 @@ function Account({ account, act, openInvoice }) {
           </form>
         )}
         {waiting && (
-          <p>
-            Refund pending: {jod(waiting.amount)}. Do not return this money again.
-          </p>
+          <Feedback tone="warning">
+            Refund pending · {jod(waiting.amount)}. Do not return this money
+            again.
+          </Feedback>
         )}
-        {folio?.balance < 0 && !waiting && (
+        <Message note={note} area="refunds" />
+        {folio?.balance < 0 && !waiting && !reviewing && (
           <form
             className="stack"
             onSubmit={act("refunds", "request_id", {
@@ -171,6 +229,7 @@ function Account({ account, act, openInvoice }) {
           onSubmit={act("charges", "request_id")}
         >
           <h3>Add to the bill</h3>
+          <Message note={note} area="charges" />
           <label>
             Type
             <select name="kind">
@@ -206,10 +265,7 @@ function Account({ account, act, openInvoice }) {
         </form>
       )}
       {folio && (
-        <form
-          className="card stack"
-          onSubmit={act("invoices", "request_id")}
-        >
+        <form className="card stack" onSubmit={act("invoices", "request_id")}>
           <h3>Invoices</h3>
           {folio.invoices.map((i) => (
             <button
@@ -228,94 +284,156 @@ function Account({ account, act, openInvoice }) {
   );
 }
 
-export default function Billing({ run }) {
+export default function Billing({ run, param }) {
+  const [review, setReview] = useState("");
   const [list, setList] = useState(null),
     [account, setAccount] = useState(null),
     [invoice, setInvoice] = useState(null),
     [note, setNote] = useState("");
   const refresh = async () => setList(await api("billing"));
   useEffect(() => {
-    run(refresh);
+    run(async () => {
+      await refresh();
+      if (param) await open(param);
+    });
   }, []);
   const load = (reference) =>
     api("billing/bookings/" + encodeURIComponent(reference));
+  function notify(area, [tone, text]) {
+    setNote({ area, tone, text });
+  }
   async function open(reference) {
     setInvoice(null);
-    setNote("");
+    setNote(null);
     setAccount(null);
     const current = await load(reference);
     setAccount(current);
+    if (current.folio) {
+      for (const action of actions) {
+        const prior = book(current).inspect(current, action);
+        if (prior)
+          notify(
+            "top",
+            prior.result
+              ? outcome(action, prior.result)
+              : [
+                  "warning",
+                  "Unresolved " +
+                    action +
+                    " request. Retry the original entry before adding another.",
+                ],
+          );
+      }
+    }
     return current;
   }
-  // Nothing is sent again without the receptionist. First show the current bill.
-  async function send(action, name, data) {
-    const slot = `${account.folio.id}/${action}`;
-    const id = unanswered.get(slot) || key();
-    unanswered.set(slot, id);
-    try {
-      const path = `billing/folios/${account.folio.id}/${action}`;
-      const result = await api(path, { ...data, [name]: id });
-      unanswered.delete(slot);
-      return { result, id };
-    } catch (problem) {
-      const refused = problem.status < 500;
-      if (refused) unanswered.delete(slot);
-      const current = await load(account.reference).catch(() => null);
-      if (current) setAccount(current);
-      await refresh().catch(() => {});
-      if (refused) throw problem;
-      if (current?.folio?.refunds.some((x) => x.request_id === id)) {
-        // The refund was saved, so its state is known and it is not sent again.
-        unanswered.delete(slot);
-        return { result: {}, id };
-      }
-      throw new Error(
-        current
-          ? "No clear answer. The bill below is up to date. Try again only if your entry is missing."
-          : "No clear answer. Find the bill again and check it before you try again.",
-      );
-    }
-  }
+
   const act = (action, name, extra) => (e) => {
     e.preventDefault();
     const data = { ...fields(e), ...extra };
     if (data.quantity) data.quantity = Number(data.quantity);
+    if (
+      action === "refunds" &&
+      !confirm("Refund " + jod(data.expected_amount) + " to this guest?")
+    )
+      return;
     run(async () => {
-      setNote("");
-      const { result, id } = await send(action, name, data);
-      let current;
+      setNote(null);
+      setReview("");
+      const pending = book(account);
+      if (pending.has(action)) {
+        // Recheck before sending anything if the last response AND the reload failed.
+        const latest = await load(account.reference);
+        setAccount(latest);
+        const prior = pending.inspect(latest, action);
+        if (prior?.result) {
+          const [tone, text] = outcome(action, prior.result);
+          notify("top", [
+            tone,
+            "Earlier request found. " + text + " No new request sent.",
+          ]);
+          await refresh();
+          return;
+        }
+        if (
+          !confirm("The prior entry is still missing. Retry that same request?")
+        )
+          return;
+      }
+      const id = pending.start(action);
+      let result, problem;
       try {
-        current = await open(account.reference);
-        await refresh();
-      } catch {
-        throw new Error("Saved, but the bill did not reload. Find it again.");
+        result = await api(
+          "billing/folios/" + account.folio.id + "/" + action,
+          { ...data, [name]: id },
+        );
+        pending.finish(action);
+      } catch (e) {
+        problem = e;
       }
-      if (action === "invoices") setInvoice(result);
-      if (result.payment === "Failed") setNote("Payment declined. Try again.");
-      if (result.payment === "Reversed")
-        setNote("That payment was reversed. Record it again.");
-      if (result.payment === "NeedsReconciliation")
-        setNote("No clear answer. Check the payment under “Needs review”.");
-      if (action === "refunds") {
-        const saved = current.folio.refunds.find((x) => x.request_id === id);
-        const word = unsettled(saved) ? "Refund pending:" : "Refunded";
-        setNote(`${word} ${jod(saved.amount)}.`);
+      const current = await load(account.reference).catch(() => null);
+      if (current) setAccount(current);
+      await refresh().catch(() => {});
+      if (problem) {
+        const saved = pending.inspect(current, action)?.result;
+        if (saved) result = saved;
+        else {
+          if ([400, 404, 409, 422].includes(problem.status)) {
+            pending.finish(action);
+            notify(action === "invoices" ? "top" : action, [
+              "error",
+              problem.message,
+            ]);
+          } else
+            notify("top", [
+              "warning",
+              "Outcome unknown. Check this bill and retry only the original entry.",
+            ]);
+          return;
+        }
       }
+      if (action === "invoices") {
+        setInvoice(
+          result.lines ? result : await api("billing/invoices/" + result.id),
+        );
+        return;
+      }
+      if (!current) {
+        notify("top", [
+          "warning",
+          "Request recorded. Reopen the bill to check the result before continuing.",
+        ]);
+        return;
+      }
+      if (action === "refunds")
+        result = current.folio.refunds.find((x) => x.request_id === id);
+      notify(action, outcome(action, result));
     });
   };
   function resolve(p, settled) {
+    if (!confirm("Record this verified transaction outcome?")) return;
     run(async () => {
-      await api(`billing/payments/${p.id}/resolve`, { settled });
-      if (account) await open(account.reference);
+      const result = await api(`billing/payments/${p.id}/resolve`, { settled });
+      if (p.reference) await open(p.reference);
       await refresh();
+      setReview(
+        p.guest +
+          " · " +
+          p.kind +
+          " · " +
+          result.status +
+          ". " +
+          (settled ? "Settlement recorded." : "Marked as not received."),
+      );
     });
   }
   return (
     <section className="stack">
       <small>Reception · Bills and simulated payments</small>
       <h1>Billing</h1>
-      {note && <p role="status">{note}</p>}
-      <div className="grid">
+      {!list && <p>Loading accounts…</p>}
+      <Feedback>{review}</Feedback>
+      <div className="grid split">
         <div className="stack screen">
           <form
             className="card stack"
@@ -334,7 +452,9 @@ export default function Billing({ run }) {
           {list?.review.length > 0 && (
             <div className="card stack">
               <h2>Needs review</h2>
-              <p>Check what happened to each payment, then record the result.</p>
+              <p>
+                Check what happened to each payment, then record the result.
+              </p>
               {list.review.map((p) => (
                 <div key={p.id} className="stack">
                   <Row
@@ -366,38 +486,57 @@ export default function Billing({ run }) {
           <div className="card stack">
             <h2>Bills</h2>
             {list?.accounts.length === 0 && <p>No bills yet.</p>}
-            {list?.accounts.map((a) => (
-              <button
-                key={a.reference}
-                className="alt"
-                onClick={() => run(() => open(a.reference))}
-              >
-                Room {a.room} · {a.guest} ·{" "}
-                {a.balance > 0
-                  ? jod(a.balance) + " due"
-                  : a.balance < 0
-                    ? jod(-a.balance) + " to refund"
-                    : "Settled"}
-              </button>
-            ))}
+            <div className="choices">
+              {list?.accounts.map((a) => (
+                <button
+                  key={a.reference}
+                  className="alt"
+                  onClick={() => run(() => open(a.reference))}
+                >
+                  <b>
+                    Room {a.room} · {a.guest}
+                  </b>
+                  <span>
+                    {a.reference} ·{" "}
+                    {a.balance > 0
+                      ? jod(a.balance) + " due"
+                      : a.balance < 0
+                        ? jod(-a.balance) + " to refund"
+                        : "Settled"}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-        {invoice ? (
-          <InvoiceCard invoice={invoice} close={() => setInvoice(null)} />
-        ) : account ? (
-          <Account
-            account={account}
-            act={act}
-            openInvoice={(id) =>
-              run(async () => setInvoice(await api("billing/invoices/" + id)))
+        <div
+          className="detail"
+          key={invoice?.id || account?.reference}
+          ref={(el) => {
+            if (el && (invoice || account) && !el.dataset.open) {
+              el.dataset.open = "1";
+              el.scrollIntoView({ block: "nearest" });
             }
-          />
-        ) : (
-          <div className="card">
-            <h2>Start here</h2>
-            <p>Choose a bill or enter a booking reference.</p>
-          </div>
-        )}
+          }}
+        >
+          {invoice ? (
+            <InvoiceCard invoice={invoice} close={() => setInvoice(null)} />
+          ) : account ? (
+            <Account
+              note={note}
+              account={account}
+              act={act}
+              openInvoice={(id) =>
+                run(async () => setInvoice(await api("billing/invoices/" + id)))
+              }
+            />
+          ) : (
+            <div className="card">
+              <h2>Bill details</h2>
+              <p>Choose a bill or enter a booking reference.</p>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

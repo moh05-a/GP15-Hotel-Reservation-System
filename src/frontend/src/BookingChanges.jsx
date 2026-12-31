@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { api, fields, key, context } from "./api";
+import { Feedback } from "./Feedback";
 import { Credentials } from "./Booking";
 export default function BookingChanges({ user, run }) {
   const [auth, setAuth] = useState(),
@@ -22,6 +23,26 @@ export default function BookingChanges({ user, run }) {
       display(s);
     });
   }
+  async function saved(r, prefix, amount) {
+    if (amount > 0) {
+      const fresh = await api("bookings/view", auth).catch(() => null);
+      const pending = !fresh || fresh.refund_pending;
+      display(fresh || r, [
+        pending ? "warning" : "success",
+        prefix +
+          (pending ? " Refund pending · " : " Refunded · ") +
+          amount +
+          " JOD.",
+      ]);
+    } else
+      display(r, [
+        "success",
+        prefix +
+          (r.difference > 0
+            ? " Payment successful · " + r.difference + " JOD."
+            : ""),
+      ]);
+  }
   function change(e) {
     e.preventDefault();
     const data = fields(e);
@@ -34,10 +55,22 @@ export default function BookingChanges({ user, run }) {
         request_id: key(),
       });
       if (r.payment) {
-        setNotice("Payment " + r.payment + ". Original booking preserved.");
+        setNotice([
+          r.payment === "Failed" ? "error" : "warning",
+          (r.payment === "Failed"
+            ? "Payment declined"
+            : r.payment === "Reversed"
+              ? "Payment reversed"
+              : "Payment needs review. Contact reception") +
+            ". Original booking preserved.",
+        ]);
         return;
       }
-      display(r, "Booking saved. Price difference " + r.difference + " JOD.");
+      await saved(
+        r,
+        "Booking saved.",
+        r.difference.startsWith("-") ? r.difference.slice(1) : 0,
+      );
     });
   }
   function cancel() {
@@ -53,7 +86,13 @@ export default function BookingChanges({ user, run }) {
         version: stay.version,
         request_id: key(),
       });
-      display(r, "Cancelled. Refund " + r.refund + " JOD.");
+      await saved(
+        r,
+        Number(r.refund)
+          ? "Booking cancelled."
+          : "Booking cancelled. No refund due.",
+        r.refund,
+      );
     });
   }
   function estimate(e) {
@@ -112,10 +151,8 @@ export default function BookingChanges({ user, run }) {
               Close booking
             </button>
           </div>
-          {notice && (
-            <p className="card" role="status">
-              {notice}
-            </p>
+          {notice && !stay.can_cancel && (
+            <Feedback tone={notice[0]}>{notice[1]}</Feedback>
           )}
           <div className="grid">
             <div className="card stack">
@@ -144,6 +181,12 @@ export default function BookingChanges({ user, run }) {
                   onSubmit={(e) => {
                     e.preventDefault();
                     run(async () => {
+                      if (
+                        !confirm(
+                          "Replace the code and invalidate the previous one?",
+                        )
+                      )
+                        return;
                       const r = await api("bookings/reset", {
                         ...auth,
                         verified: true,
@@ -167,7 +210,10 @@ export default function BookingChanges({ user, run }) {
                 key={stay.version}
                 className="card stack"
                 onSubmit={change}
-                onChange={estimate}
+                onChange={(e) => {
+                  setNotice("");
+                  estimate(e);
+                }}
               >
                 <h2>Change your stay</h2>
                 <div className="row">
@@ -223,10 +269,14 @@ export default function BookingChanges({ user, run }) {
                         Approve additional payment
                       </option>
                       <option value="decline">Simulate decline</option>
+                      <option value="uncertain">
+                        Simulate uncertain payment
+                      </option>
                     </select>
                   </label>
                 )}
                 {quote < 0 && <p>Estimated refund · {quote.slice(1)} JOD</p>}
+                {notice && <Feedback tone={notice[0]}>{notice[1]}</Feedback>}
                 <button>Save changes</button>
               </form>
             )}

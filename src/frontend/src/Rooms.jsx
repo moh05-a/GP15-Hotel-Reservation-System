@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { Pencil, Plus, Check } from "lucide-react";
+import RoomList from "./RoomList";
+import RoomHistory from "./RoomHistory";
 import { api, fields } from "./api";
 export default function Rooms({ user, run }) {
   const [catalog, setCatalog] = useState({ rooms: [], types: [] }),
     [tab, setTab] = useState("rooms"),
     [edit, setEdit] = useState(null),
     [saved, setSaved] = useState(false);
+  const [log, setLog] = useState(null);
   const manager = user.role === "HotelManager";
   const types = tab === "types";
   const load = async () => setCatalog(await api("rooms"));
@@ -31,7 +34,7 @@ export default function Rooms({ user, run }) {
   }
   return (
     <section className="stack">
-      <small>{user.role} · Inventory</small>
+      <small>Inventory</small>
       <h1>Rooms & rates</h1>
       <div className="row">
         {["rooms", "types"].map((t) => (
@@ -40,6 +43,7 @@ export default function Rooms({ user, run }) {
             className={tab === t ? "" : "alt"}
             onClick={() => {
               setTab(t);
+              setLog(null);
               setEdit(null);
               setSaved(false);
             }}
@@ -144,46 +148,65 @@ export default function Rooms({ user, run }) {
           </div>
         </form>
       )}
-      <div className="grid">
-        {catalog[tab].map((r) => (
-          <div className="card stack" key={r.id}>
-            {types ? (
-              <>
-                <h3>{r.name}</h3>
-                <p>{r.description}</p>
-                <b>
-                  {r.rate} JOD · Up to {r.capacity} guests
-                </b>
-              </>
-            ) : (
-              <>
-                <small>
-                  {r.active ? "Active" : "Inactive"} ·{" "}
-                  {r.occupied ? "Occupied" : "Vacant"}
-                </small>
-                <h3>Room {r.number}</h3>
-                <p>
-                  {catalog.types.find((t) => t.id === r.type_id)?.name} ·{" "}
-                  {r.cleaning} · {r.operational}
-                </p>
-              </>
-            )}
-            {manager && (
-              <button
-                className="alt"
-                onClick={() => {
-                  setEdit(r);
-                  setSaved(false);
-                  window.scrollTo(0, 0);
-                }}
-              >
-                <Pencil />
-                Edit {types ? r.name : r.number}
-              </button>
-            )}
-          </div>
-        ))}
-      </div>
+      {log && <RoomHistory log={log} close={() => setLog(null)} />}
+      {types ? (
+        <div className="grid">
+          {catalog.types.map((r) => (
+            <div className="card stack" key={r.id}>
+              <h3>{r.name}</h3>
+              <p>{r.description}</p>
+              <b>
+                {r.rate} JOD · Up to {r.capacity} guests
+              </b>
+              {manager && editButton(r)}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <RoomList
+          rooms={catalog.rooms.map((r) => ({
+            ...r,
+            type: catalog.types.find((t) => t.id === r.type_id)?.name,
+          }))}
+        >
+          {(r) => (
+            <>
+              {manager && editButton(r)}
+              {user.role !== "Receptionist" && (
+                <button
+                  className="quiet"
+                  onClick={() =>
+                    run(async () => {
+                      const d = await api("housekeeping/" + r.id + "/history");
+                      setEdit(null);
+                      setLog({ number: r.number, ...d });
+                      window.scrollTo(0, 0);
+                    })
+                  }
+                >
+                  History {r.number}
+                </button>
+              )}
+            </>
+          )}
+        </RoomList>
+      )}
     </section>
   );
+  function editButton(r) {
+    return (
+      <button
+        className="alt"
+        onClick={() => {
+          setEdit(r);
+          setSaved(false);
+          setLog(null);
+          window.scrollTo(0, 0);
+        }}
+      >
+        <Pencil />
+        Edit {types ? r.name : r.number}
+      </button>
+    );
+  }
 }

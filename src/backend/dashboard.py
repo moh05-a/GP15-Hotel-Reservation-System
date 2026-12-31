@@ -6,6 +6,7 @@ shortages always show the current state.
 """
 
 import json
+from collections import Counter
 from datetime import date, datetime, time, timedelta
 
 from fastapi import APIRouter
@@ -38,9 +39,7 @@ def read_date(value):
     except ValueError:
         day = None
     # fromisoformat also reads forms such as 20300601.
-    require(
-        day and day.isoformat() == value, "Use dates in the form YYYY-MM-DD.", 400
-    )
+    require(day and day.isoformat() == value, "Use dates in the form YYYY-MM-DD.", 400)
     return day
 
 
@@ -178,7 +177,22 @@ def metrics(db: DB, start_date: str | None = None, end_date: str | None = None):
         # An occupied night was available, so the rate cannot pass 100%.
         usable = usable_nights(db, start, counted) | occupied
         earned = revenue(db, start, counted)
+    # Bound the detail view while keeping the entire selected period in the KPIs.
+    used = Counter(day for _, day in occupied)
+    available = Counter(day for _, day in usable)
+    trend = []
+    for day in sorted(nights(max(start, counted - 14 * DAY), counted)):
+        trend.append(
+            dict(
+                day=day,
+                occupancy=round(100 * used[day] / available[day], 1)
+                if available[day]
+                else None,
+                revenue=money(revenue(db, day, day + DAY)),
+            )
+        )
     return dict(
+        trend=trend,
         start_date=start,
         end_date=end,
         occupancy_rate=(

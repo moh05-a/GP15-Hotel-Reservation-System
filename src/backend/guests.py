@@ -4,7 +4,7 @@ from sqlalchemy import or_, select
 
 from .auth import DESK, staff
 from .core import DB, Input, audit, require
-from .inventory import Guest, Reservation, Stay
+from .inventory import Guest, Reservation, Room, Stay
 
 router = APIRouter(prefix="/api/guests")
 
@@ -87,6 +87,7 @@ def view(key: int, db: DB):
                 departure=r.departure,
                 stay=dict(
                     room_id=s.room_id,
+                    room=db.get(Room, s.room_id).number,
                     status=s.status,
                     arrival=s.checked_in_at,
                     departure=s.checked_out_at,

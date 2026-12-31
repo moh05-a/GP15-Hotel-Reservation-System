@@ -1,40 +1,57 @@
-import React, { useEffect, useState } from "react";
-import { Clock3 } from "lucide-react";
-import { Details } from "./Guests";
+import React, { useState, useEffect } from "react";
+import { Clock3, Copy } from "lucide-react";
+import { Details, GuestSearch } from "./Guests";
 import { api, fields, key } from "./api";
+import { Feedback } from "./Feedback";
+import { Photo } from "./Availability";
 
 export function Credentials({ value }) {
+  const [message, setMessage] = useState("");
   return (
     <div className="card stack">
-      <small>Save these details now</small>
       <h2>Booking access</h2>
       <p>
-        The secret code appears only once. Keep both details to view or change
-        this stay.
+        Save both details before leaving this page. The secret code is shown
+        only once.
       </p>
-      <label>
-        Booking reference<code>{value.reference}</code>
-      </label>
-      <label>
-        Secret access code<code>{value.code}</code>
-      </label>
+      {[
+        ["Booking reference", value.reference],
+        ["Secret access code", value.code],
+      ].map(([label, text]) => (
+        <div className="stack secret" key={label}>
+          <b>{label}</b>
+          <div>
+            <code>{text}</code>
+            <button
+              className="alt"
+              aria-label={"Copy " + label.toLowerCase()}
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(text);
+                  setMessage(label + " copied.");
+                } catch {
+                  setMessage("Select the text to copy it manually.");
+                }
+              }}
+            >
+              <Copy />
+              Copy
+            </button>
+          </div>
+        </div>
+      ))}
+      <p role="status">{message}</p>
     </div>
   );
 }
-function Timer({ hold, stop }) {
-  const [left, setLeft] = useState(Math.max(0, hold.expires_at - hold.now));
+
+function Timer({ end }) {
+  const [time, setTime] = useState(Date.now);
   useEffect(() => {
-    const end = Date.now() + 1000 * (hold.expires_at - hold.now);
-    const timer = setInterval(() => {
-      const n = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-      setLeft(n);
-      if (!n) {
-        clearInterval(timer);
-        stop();
-      }
-    }, 250);
+    const timer = setInterval(() => setTime(Date.now()), 250);
     return () => clearInterval(timer);
-  }, [hold]);
+  }, []);
+  const left = Math.max(0, Math.ceil((end - time) / 1000));
   return (
     <h2>
       <Clock3 /> {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}{" "}
@@ -42,26 +59,39 @@ function Timer({ hold, stop }) {
     </h2>
   );
 }
-export default function Booking({ run, user }) {
-  const [pick, setPick] = useState(() =>
-    JSON.parse(sessionStorage.getItem("criteria") || "null"),
+
+function Summary({ stay: s, paid }) {
+  return (
+    <article className="card summary stack">
+      <Photo name={s.room} />
+      <h2>{s.room}</h2>
+      <p>
+        Check-in · {s.arrival} at 14:00
+        <br />
+        Check-out · {s.departure} at 12:00
+        <br />
+        {s.party} {s.party === 1 ? "guest" : "guests"} · Amman local time
+      </p>
+      <h3>
+        {paid ? "Paid" : "Accommodation"} · {s.total} JOD
+      </h3>
+      <p>
+        Tax and extras are settled separately. Full refund with at least 24
+        hours’ notice. Later cancellations before check-in receive no refund.
+      </p>
+    </article>
   );
-  const [hold, setHold] = useState(),
-    [result, setResult] = useState(),
-    [note, setNote] = useState("");
+}
+
+export default function Booking({ run, user, hold, saveHold, pick, expired }) {
+  const [result, setResult] = useState(null),
+    [guest, setGuest] = useState(null),
+    [notice, setNotice] = useState(null);
   const [request] = useState(key),
     [attempt, setAttempt] = useState(key);
-  useEffect(() => {
-    run(async () => setHold(await api("holds/current")));
-  }, []);
-  function clear() {
-    setPick(null);
-    sessionStorage.removeItem("criteria");
-    setHold(null);
-  }
   function reserve(e) {
     e.preventDefault();
-    const { guest_id, verified, ...profile } = fields(e);
+    const { verified, ...profile } = fields(e);
     const { arrival, departure, type_id, party } = pick;
     run(async () => {
       const h = await api("holds", {
@@ -69,40 +99,67 @@ export default function Booking({ run, user }) {
         party,
         arrival,
         departure,
-        profile,
+        profile: guest
+          ? { name: guest.name, email: guest.email, phone: guest.phone }
+          : profile,
         request_id: request,
-        guest_id: guest_id ? Number(guest_id) : null,
+        guest_id: guest?.id ?? null,
         verified: !!verified,
       });
-      setHold(h);
-      setNote("");
-      sessionStorage.removeItem("criteria");
+      saveHold(h);
+      setNotice(null);
+      window.scrollTo(0, 0);
     });
   }
   function pay(mode) {
     run(async () => {
-      const r = await api("holds/" + hold.id + "/pay", {
-        attempt_id: attempt,
-        mode,
-      });
+      let r;
+      try {
+        r = await api("holds/" + hold.id + "/pay", {
+          attempt_id: attempt,
+          mode,
+        });
+      } catch (e) {
+        const current = await api("holds/current").catch(() => undefined);
+        if (current === null) {
+          saveHold(null);
+          setNotice([
+            "warning",
+            "The hold has closed. Contact reception to verify payment before booking again.",
+          ]);
+        } else {
+          if (e.status === 409) setAttempt(key());
+          setNotice([
+            "warning",
+            e.status
+              ? e.message
+              : "No payment response. Retry the same action or contact reception.",
+          ]);
+        }
+        return;
+      }
       setAttempt(key());
       if (r.code) {
-        clear();
-        setResult(r);
+        saveHold(null);
+        setResult({ ...hold, ...r });
+        window.scrollTo(0, 0);
       } else if (r.status === "Pending") {
-        if (r.expires_at) setHold(r);
-        setNote(
+        setNotice(
           r.payment === "Failed"
-            ? "Payment declined. Try again before the original deadline."
-            : "Payment needs review. Contact reception.",
+            ? ["error", "Payment declined. Retry before the original deadline."]
+            : [
+                "warning",
+                "Payment needs review. Contact reception before trying again.",
+              ],
         );
       } else {
-        clear();
-        setNote(
+        saveHold(null);
+        setNotice([
+          "warning",
           r.status === "Confirmed"
-            ? "Already confirmed. Contact reception if you lost the code."
-            : "This hold expired. Any late payment was reversed.",
-        );
+            ? "Already confirmed. Contact reception if you lost your code."
+            : "Hold expired. Any late payment was reversed.",
+        ]);
       }
     });
   }
@@ -110,119 +167,126 @@ export default function Booking({ run, user }) {
     return (
       <section className="stack">
         <h1>Stay confirmed</h1>
-        <p>Simulated payment · {result.total} JOD</p>
-        <Credentials value={result} />
-        <a href="#search">Back to room search</a>
-      </section>
-    );
-  if (hold === undefined) return <p>Checking for a saved hold…</p>;
-  const s = hold || pick;
-  return (
-    <section className="stack">
-      <small>Reservations · {user ? "Reception" : "Guest"}</small>
-      <h1>{hold ? "Complete payment" : "Reserve a stay"}</h1>
-      {note && <p role="status">{note}</p>}
-      {!s ? (
-        <div>
-          <a href="#search" className="btn">
-            Find a room
+        <Feedback>Payment successful · Your room is booked.</Feedback>
+        <div className="grid payment">
+          <Summary stay={result} paid />
+          <Credentials value={result} />
+        </div>
+        <div className="actions">
+          <a className="btn" href="#manage">
+            Manage booking
+          </a>
+          <a className="btn alt" href="#search">
+            Back to rooms
           </a>
         </div>
-      ) : (
-        <div className="grid">
-          <div className="card stack summary">
-            <h2>{s.room}</h2>
+      </section>
+    );
+  const message = notice && <Feedback tone={notice[0]}>{notice[1]}</Feedback>;
+  if (!hold && !pick)
+    return (
+      <section className="stack">
+        {expired ? (
+          <Feedback tone="warning">
+            Your five-minute hold expired. Please check availability again.
+          </Feedback>
+        ) : (
+          message || <p>No current reservation in progress.</p>
+        )}
+        <a className="btn" href="#search">
+          Find a room
+        </a>
+      </section>
+    );
+  return (
+    <section className="stack">
+      <small>
+        {user ? "Reception" : "Your stay"} ·{" "}
+        {hold ? "Step 2 of 2" : "Step 1 of 2"}
+      </small>
+      <h1>{hold ? "Complete payment" : "Reserve a stay"}</h1>
+      <div className={hold ? "grid payment" : "grid"}>
+        <Summary stay={hold || pick} />
+        {hold ? (
+          <div className="card stack">
+            <Timer end={hold.end} />
+            <h3>Simulated payment</h3>
             <p>
-              {s.arrival} — {s.departure}
+              Demo Guest · •••• 4242 · Expires 12/30
+              <br />
+              No real money will be charged.
             </p>
-            <p>{s.party} guests · Check-in 14:00 · Check-out 12:00</p>
-            <h3>{s.total} JOD</h3>
-            <p>
-              Full refund until 24 hours before arrival. Later cancellations
-              before check-in receive no refund. All times are local to Amman.
-            </p>
-          </div>
-          {!hold ? (
-            <form className="card stack" onSubmit={reserve}>
-              <h2>Guest details</h2>
-              <Details />
-              {user && (
-                <>
-                  <label>
-                    Verified guest ID (optional)
-                    <input type="number" name="guest_id" min="1" />
-                  </label>
-                  <label className="check">
-                    <input type="checkbox" name="verified" />I verified this
-                    returning guest in person.
-                  </label>
-                </>
-              )}
-              <p>
-                Continuing reserves one room of this type for five minutes. Your
-                final price appears before payment.
-              </p>
-              <button>Go to payment</button>
-            </form>
-          ) : (
-            <div className="card stack">
-              <Timer
-                hold={hold}
-                stop={() => {
-                  clear();
-                  setNote("Hold expired. Please choose a room again.");
-                }}
-              />
-              <h3>Payment details</h3>
-
-<p>
-  Demo payment card. No real card details are required
-  and no money will be charged.
-</p>
-
-<label>
-  Cardholder name
-  <input value="Demo Guest" readOnly />
-</label>
-
-<label>
-  Test card number
-  <input value="•••• •••• •••• 4242" readOnly />
-</label>
-
-<div className="row">
-  <label>
-    Expiry date
-    <input value="12/30" readOnly />
-  </label>
-
-  <label>
-    Security code
-    <input value="•••" readOnly />
-  </label>
-</div>
-              <button onClick={() => pay("approve")}>
-                Pay {hold.total} JOD
-              </button>
-              <button className="alt" onClick={() => pay("decline")}>
-                Simulate decline
-              </button>
-              <button
-                className="quiet"
-                onClick={() =>
+            {message}
+            <button onClick={() => pay("approve")}>Pay {hold.total} JOD</button>
+            <button className="alt" onClick={() => pay("decline")}>
+              Simulate decline
+            </button>
+            <button className="quiet" onClick={() => pay("uncertain")}>
+              Simulate uncertain payment
+            </button>
+            <button
+              className="quiet"
+              onClick={() => {
+                if (confirm("Release this room and end your hold?"))
                   run(async () => {
                     await api("holds/" + hold.id + "/release", {});
-                    clear();
-                    setNote("Unpaid hold released.");
-                  })
-                }
+                    saveHold(null);
+                    setNotice(["success", "Unpaid hold released."]);
+                  });
+              }}
+            >
+              Release hold
+            </button>
+          </div>
+        ) : (
+          <div className="card stack">
+            <h2>Guest details</h2>
+            {user && (
+              <details>
+                <summary>Find a returning guest</summary>
+                <GuestSearch run={run} onSelect={setGuest} />
+              </details>
+            )}
+            <form className="stack" key={guest?.id || "new"} onSubmit={reserve}>
+              {guest ? (
+                <>
+                  <b>
+                    {guest.name} · {guest.email} · {guest.phone}
+                  </b>
+                  <label className="check">
+                    <input required name="verified" type="checkbox" />I verified
+                    this returning guest in person.
+                  </label>
+                  <button
+                    type="button"
+                    className="alt"
+                    onClick={() => setGuest(null)}
+                  >
+                    Use a separate guest record
+                  </button>
+                </>
+              ) : (
+                <>
+                  {user && <p>Booking with a new guest record</p>}
+                  <Details />
+                </>
+              )}
+              <p>Continue to hold this room for five minutes while you pay.</p>
+              <button>Go to payment</button>
+              <button
+                type="button"
+                className="quiet"
+                onClick={() => {
+                  saveHold(null);
+                  location.hash = "search";
+                }}
               >
-                Release hold
+                Choose another room
               </button>
-            </div>
-          )}
-        </div>
-      )}
+            </form>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
