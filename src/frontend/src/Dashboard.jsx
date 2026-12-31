@@ -18,7 +18,7 @@ const day = (d) =>
 
 function Metric({ name, value, note }) {
   return (
-    <div className="card stack">
+    <div className="card stack metric">
       <small>{name}</small>
       <h2>{value}</h2>
       <p>{note}</p>
@@ -28,6 +28,7 @@ function Metric({ name, value, note }) {
 
 export default function Dashboard({ run }) {
   const [data, setData] = useState(null),
+    [week, setWeek] = useState(null),
     [rooms, setRooms] = useState([]),
     [log, setLog] = useState(null);
   const show = (start, end) =>
@@ -37,24 +38,32 @@ export default function Dashboard({ run }) {
       ),
     );
   // Without dates the server uses the hotel's own today, also after midnight.
-  const showToday = () =>
-    run(async () => setData(await api("dashboard/metrics")));
+  async function today() {
+    const current = await api("dashboard/metrics");
+    setData(current);
+    setWeek(await latest(current));
+  }
+  const latest = (current) =>
+    api(
+      "dashboard/metrics?start_date=" +
+        plus(current.start_date, -6) +
+        "&end_date=" +
+        current.end_date,
+    );
+  const showToday = () => run(today);
   const showWeek = () =>
-    run(async () => {
-      const { start_date, end_date } = await api("dashboard/metrics");
-      const first = plus(start_date, -6);
-      setData(
-        await api(
-          `dashboard/metrics?start_date=${first}&end_date=${end_date}`,
-        ),
-      );
-    });
+    run(async () => setData(await latest(await api("dashboard/metrics"))));
   useEffect(() => {
     run(async () => {
-      setData(await api("dashboard/metrics"));
+      await today();
       setRooms((await api("rooms")).rooms);
     });
   }, []);
+  const recent =
+    week &&
+    week.end_date === data?.end_date &&
+    data.start_date === plus(week.end_date, -1);
+  const points = recent ? week.trend : data?.trend;
   function openHistory(e) {
     e.preventDefault();
     const room = rooms.find((r) => r.id === Number(fields(e).room));
@@ -70,8 +79,9 @@ export default function Dashboard({ run }) {
   }
   return (
     <section className="stack">
-      <small>HotelManager · Operations</small>
+      <small>Hotel operations</small>
       <h1>Dashboard</h1>
+      {!data && <p>Loading hotel metrics…</p>}
       {data && (
         <>
           <form
@@ -90,7 +100,7 @@ export default function Dashboard({ run }) {
               />
             </label>
             <label>
-              Until (not included)
+              End date (exclusive)
               <input
                 type="date"
                 name="end"
@@ -158,6 +168,14 @@ export default function Dashboard({ run }) {
               note="Guests in the hotel due to leave"
             />
           </div>
+          {points?.length ? (
+            <div className="grid">
+              <Chart rows={points} field="occupancy" title="Occupancy" />
+              <Chart rows={points} field="revenue" title="Earned revenue" />
+            </div>
+          ) : (
+            <p>No recorded nights in this period yet.</p>
+          )}
           {data.room_shortages.length > 0 && (
             <p className="card">
               <b>Room shortage: {data.room_shortages.join(", ")}.</b> Bookings
@@ -165,7 +183,7 @@ export default function Dashboard({ run }) {
             </p>
           )}
           <div className="card stack">
-            <small>Right now · Not affected by the dates</small>
+            <small>Live status</small>
             <h2>Room readiness</h2>
             <div className="row">
               {readiness.map(([key, name]) => (
@@ -205,5 +223,43 @@ export default function Dashboard({ run }) {
         </>
       )}
     </section>
+  );
+}
+
+function Chart({ rows, field, title }) {
+  const percent = field === "occupancy";
+  const max = percent
+    ? 100
+    : Math.max(1, ...rows.map((r) => Math.abs(Number(r[field]))));
+  return (
+    <article className="card stack">
+      <h2>{title}</h2>
+      <p>
+        {day(rows[0].day)} – {day(rows.at(-1).day)} · Nightly
+        {!percent && " JOD"}
+      </p>
+      <div className="chart">
+        {rows.map((r) => {
+          const v = r[field],
+            label = v === null ? "N/A" : v + (percent ? "%" : "");
+          return (
+            <div key={r.day} className="column" title={r.day + " · " + label}>
+              <b>{label}</b>
+              <div className="track">
+                {v !== null && (
+                  <div
+                    className={
+                      percent ? "green" : Number(v) < 0 ? "negative" : "gold"
+                    }
+                    style={{ height: (Math.abs(Number(v)) / max) * 100 + "%" }}
+                  />
+                )}
+              </div>
+              <span>{r.day.slice(5)}</span>
+            </div>
+          );
+        })}
+      </div>
+    </article>
   );
 }
