@@ -1,18 +1,7 @@
 import React from "react";
 import { LockKeyhole } from "lucide-react";
 import { api, fields } from "./api";
-export default function StaffAccess({ login, user, run }) {
-  if (user)
-    return (
-      <section className="card">
-        <p className="eyebrow">Staff workspace</p>
-        <h1>Welcome, {user.username}.</h1>
-        <p>
-          Signed in as {user.role}. Use the navigation above for your assigned
-          tasks.
-        </p>
-      </section>
-    );
+export default function StaffAccess({ login, run }) {
   return (
     <div className="hero">
       <div>
