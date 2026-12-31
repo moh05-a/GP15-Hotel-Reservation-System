@@ -88,6 +88,7 @@ A refund or reversal is a **separate transaction** whose `original_id` points to
 - If a refund covers more than one original payment, create one linked refund per original.
 - The receptionist confirms the amount shown. If the server calculates another amount, nothing is refunded and the bill must be checked again.
 - Every accepted refund request is saved with its reason and amount, also when the amount is 0. The same request always returns its first result. The same `request_id` with another reason or amount is refused.
+- A refund is saved as `Pending` first and settled right after. If settlement fails, it stays `Pending` and the bill shows "Refund pending". Repeating the request reports this state and creates nothing new. `python -m src.backend.maintenance` completes pending refunds.
 - When no refund is due, record the decision and reason in the audit event. Do not create a payment transaction of 0.
 - A failed refund does not undo a committed cancellation.
 
