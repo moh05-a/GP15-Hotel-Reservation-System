@@ -1,4 +1,4 @@
-# Start v0.6.0 · GP15
+# Start v0.8.0 · GP15
 
 ## Start on Windows in VS Code
 
