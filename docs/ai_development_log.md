@@ -90,3 +90,16 @@
 - Corrections from the team review: check-in needs the current booking version, an overdue guest keeps the room in the availability count, and settings and missing folios are checked.
 - Shared change: `inventory.py`, for Anas to review.
 - Student review, peer review, PR merge and tag: Pending.
+
+## v0.8.0 — Billing and simulated payments
+
+- Owner: Mohammad Ameerah
+- Agent: Claude Code (Claude Opus 5.6)
+- Prompt: [Implementation prompt](../prompts/v0.8.0-implementation.md)
+- Implementation: Folio totals, extras, credits, invoices, additional payments, refunds, payment review and 36 tests. Payment records reuse `payments.py` from v0.5.0.
+- Corrections: a retried payment that had been reversed is reported as reversed. An uncertain date-change payment is returned if the dates were never changed. Invoices keep the paid amount at issue.
+- Second review: check-out saves the final tax and total. Every refund request is saved with its result. A refund must match the amount shown. The screen keeps a request ID until it gets a clear answer.
+- Third review: a refund whose settlement failed was shown as refunded after a retry. It is now shown as pending until it is settled.
+- Design: `seq_billing.puml` and `state_payment.puml` now show refunds and reversals as separate transactions.
+- Test check: Six faults were added on purpose, one at a time. The tests caught each one.
+- Student review, peer review, PR and tag: Pending.

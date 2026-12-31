@@ -1,4 +1,4 @@
-# Start v0.6.0 · GP15
+# Start v0.8.0 · GP15
 
 ## Start on Windows in VS Code
 
@@ -39,4 +39,4 @@ Demo users are manager, desk and house. Synthetic passwords are Demo-manager-15,
 
 SQLite serializes writers. Sessions last eight hours. Five failed checks and 30 hold or debit attempts per operation and client IP per minute are the provisional thresholds. Local HTTP uses HttpOnly SameSite Strict cookies and a CSRF header. Secure cookies are enabled for HTTPS by setting HOTEL_SECURE to 1. Inventory uses active InService rooms. All nights use the same current condition until dated blocks are agreed. Limit stays to 365 nights. Contact uses name, email and a 7–15-digit phone. Verify identity in person before linking a returning guest or issuing a new code.
 
-Hold quotes use the current rate for every night. Store amounts as integer fils. On confirmation preserve the rate for later date changes. Simulate full accommodation payment, including a zero-value approval for free stays. Tax and invoicing are deferred. These are isolated implementation choices. The original approved scopes and UML relationships remain intact. History stores before and after room fields as JSON. Extra fingerprints and version fields protect retries and stale updates. See the integration guide in the delivery package for details.
+Hold quotes use the current rate for every night. Store amounts as integer fils. On confirmation preserve the rate for later date changes. Simulate full accommodation payment, including a zero-value approval for free stays. Tax is `HOTEL_TAX_PERCENT` (0–100, provisional 16) and is added on the folio, not to the booking payment. These are isolated implementation choices. The original approved scopes and UML relationships remain intact. History stores before and after room fields as JSON. Extra fingerprints and version fields protect retries and stale updates. See the integration guide in the delivery package for details.

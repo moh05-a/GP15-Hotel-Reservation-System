@@ -44,4 +44,4 @@ Checkout closes the folio, sets the stay and reservation to `CheckedOut`, marks 
 ## Limits of this version
 
 - `python -m src.backend.demo` adds synthetic bookings, only when the database has none.
-- Tax, payments, extras and invoices belong to v0.8.0. The folio shows charges before tax.
+- Tax, payments, extras and invoices are in v0.8.0. See [billing_rules.md](billing_rules.md).
