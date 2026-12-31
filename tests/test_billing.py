@@ -70,10 +70,10 @@ def pay(c, key, value, mode="approve", attempt="attempt-0001"):
     )
 
 
-def refund(c, key, request="refund-0001"):
+def refund(c, key, expected=0, request="refund-0001", reason="Service not delivered"):
     return c.post(
         f"{URL}/folios/{key}/refunds",
-        json=dict(reason="Service not delivered", request_id=request),
+        json=dict(reason=reason, request_id=request, expected_amount=expected),
     )
 
 
@@ -317,17 +317,90 @@ def test_refund_only_returns_the_extra(desk, db, folio):
     pay(desk, folio, "12.8")
     charge(desk, folio, "75", 1, "Credit")
     # Bill: 5.000 + 0.800 = 5.800. Paid: 92.800. Refund: 87.000 over two debits.
-    r = refund(desk, folio, "refund-0002").json()
+    r = refund(desk, folio, 87000, "refund-0002").json()
     assert r["refund"] == 87000
     assert [(p.amount, p.status) for p in rows(db, "Refund")] == [
         (80000, "Refunded"),
         (7000, "Refunded"),
     ]
     assert len({p.original_id for p in rows(db, "Refund")}) == 2
-    assert refund(desk, folio, "refund-0002").json()["refund"] == 87000  # repeated
-    assert refund(desk, folio, "refund-0003").json()["refund"] == 0
+    again = refund(desk, folio, 87000, "refund-0002").json()
+    assert again["refund"] == 87000  # repeated
+    assert refund(desk, folio, 0, "refund-0003").json()["refund"] == 0
     assert len(rows(db, "Refund")) == 2
     assert account(desk)["folio"]["balance"] == 0
+
+
+def test_repeated_zero_refund_stays_zero(desk, db, folio):
+    pay(desk, folio, "12.8")
+    assert refund(desk, folio).json()["refund"] == 0
+    charge(desk, folio, "20", 1, "Credit")  # now 20.000 + 3.200 tax is due back
+    assert refund(desk, folio).json()["refund"] == 0
+    assert not rows(db, "Refund")
+    assert refund(desk, folio, 23200, "refund-0002").json()["refund"] == 23200
+    assert refund(desk, folio, 23200, "refund-0002").json()["refund"] == 23200
+    assert [p.amount for p in rows(db, "Refund")] == [23200]
+
+
+def test_refund_request_cannot_be_reused(desk, db, folio):
+    pay(desk, folio, "12.8")
+    charge(desk, folio, "10", 1, "Credit")
+    assert refund(desk, folio, 11600).status_code == 200
+    for changed in (
+        refund(desk, folio, 11600, reason="Another reason"),
+        refund(desk, folio, 11601),
+    ):
+        assert changed.status_code == 409 and "already used" in changed.json()["detail"]
+    assert [p.amount for p in rows(db, "Refund")] == [11600]
+
+
+def test_refund_must_match_what_was_shown(browser, desk, db, folio):
+    pay(desk, folio, "12.8")
+    charge(desk, folio, "10", 1, "Credit")
+    shown = -account(desk)["folio"]["balance"]
+    charge(browser("desk"), folio, "10", 1, "Credit", "charge-0002")  # a colleague
+    late = refund(desk, folio, shown)
+    assert late.status_code == 409 and "has changed" in late.json()["detail"]
+    assert not rows(db, "Refund")
+    # The refused request was not used up. The new amount can be confirmed.
+    assert (shown, refund(desk, folio, 23200).json()["refund"]) == (11600, 23200)
+
+
+def test_simultaneous_refunds(browser, desk, db, folio):
+    pay(desk, folio, "12.8")
+    charge(desk, folio, "10", 1, "Credit")
+    clients = [desk, browser("desk")]
+    with ThreadPoolExecutor(2) as pool:
+        replies = list(pool.map(lambda c: refund(c, folio, 11600), clients))
+    assert [x.json()["refund"] for x in replies] == [11600, 11600]
+    assert [p.amount for p in rows(db, "Refund")] == [11600]
+
+
+def test_closed_bill_keeps_its_tax(browser, db, clock, folio, monkeypatch):
+    move(clock, 3, 11)
+    c = browser("desk")
+    pay(c, folio, "10")
+    stay = c.get("/api/front-desk/today").json()["stays"][-1]["id"]
+    url = f"/api/front-desk/stays/{stay}"
+    body = {"expected_total": 80000, "expected_balance": 2800}
+    assert c.post(url + "/check-out", json=body).status_code == 200
+    monkeypatch.setattr(billing, "TAX", Decimal(20))
+    # Every view and limit still uses 92.800, not 96.000.
+    bill = account(c)["folio"]
+    assert (bill["tax_percent"], bill["tax"], bill["total"]) == ("16", 12800, 92800)
+    assert c.get(url).json()["folio"]["balance"] == 2800
+    listed = {x["reference"]: x["balance"] for x in c.get(URL).json()["accounts"]}
+    # The other bill is still open, so it follows the new rate.
+    assert listed == {"DEMO-TODAY": 2800, "DEMO-DEPARTING": 16000}
+    assert pay(c, folio, "2.801", attempt="attempt-0002").status_code == 409
+    done = pay(c, folio, "2.8", attempt="attempt-0003").json()
+    assert done["folio"]["balance"] == 0
+    final = invoice(c, folio).json()
+    assert (final["tax_percent"], final["total"], final["balance"]) == ("16", 92800, 0)
+    # A lower rate later gives nothing back either.
+    monkeypatch.setattr(billing, "TAX", Decimal(0))
+    assert refund(c, folio, 12800).status_code == 409
+    assert refund(c, folio).json()["refund"] == 0
 
 
 def test_checkout_closes_the_folio(browser, desk, db, clock, folio):
