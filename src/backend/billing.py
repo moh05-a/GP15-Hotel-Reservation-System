@@ -225,7 +225,9 @@ def net_paid(db, r):
         ("Refund", "Refunded"): -1,
         ("Reversal", "Reversed"): -1,
     }
-    return sum(p.amount * effect.get((p.kind, p.status), 0) for p in transactions(db, r))
+    return sum(
+        p.amount * effect.get((p.kind, p.status), 0) for p in transactions(db, r)
+    )
 
 
 def totals(db, r, charges):
@@ -333,6 +335,7 @@ def refund_answer(db, r, request):
 def account_view(db, r):
     stay = db.scalar(select(Stay).where(Stay.reservation_id == r.id))
     folio = folio_of(db, stay) if stay else None
+    payments = transactions(db, r)
     view = dict(
         reference=r.reference,
         status=r.status,
@@ -340,18 +343,35 @@ def account_view(db, r):
         arrival=r.arrival,
         departure=r.departure,
         room=db.get(Room, stay.room_id).number if stay else None,
-        payments=[payment_view(p) for p in transactions(db, r)],
+        stay_id=stay.id if stay else None,
+        payments=[payment_view(p) for p in payments],
         paid=net_paid(db, r),
         folio=None,
     )
     if folio:
+        prefix = f"add:{folio.id}:"
+        for row, payment in zip(view["payments"], payments):
+            if payment.kind == "Additional" and payment.attempt_id.startswith(prefix):
+                row["attempt_id"] = payment.attempt_id[len(prefix) :]
         view["folio"] = dict(
             id=folio.id,
             status=folio.status,
-            lines=[line_view(x) for x in lines(db, folio)],
+            # Only expose client operation IDs in the desk account, never in snapshots.
+            lines=[
+                line_view(x) | {"request_id": x.request_id.split(":")[-1]}
+                if x.request_id.startswith(f"charge:{folio.id}:")
+                else line_view(x)
+                for x in lines(db, folio)
+            ],
             refunds=refund_views(db, r, folio),
             invoices=[
-                dict(id=i.id, number=i.number, issued_at=i.issued_at, total=i.total)
+                dict(
+                    id=i.id,
+                    number=i.number,
+                    issued_at=i.issued_at,
+                    total=i.total,
+                    request_id=i.request_id,
+                )
                 for i in db.scalars(
                     select(Invoice)
                     .where(Invoice.folio_id == folio.id)
@@ -448,9 +468,7 @@ def add_charge(key: int, b: Charge, db: DB):
             b.quantity * price <= subtotal(db, folio),
             "A credit cannot be more than the charges.",
         )
-    line = post(
-        db, folio, b.kind, b.description, price, today(db), request, b.quantity
-    )
+    line = post(db, folio, b.kind, b.description, price, today(db), request, b.quantity)
     db.flush()
     audit(db, "folio.charge", "FolioCharge", line.id, detail=b.kind)
     return account_view(db, r)
@@ -486,6 +504,10 @@ def issue_invoice(key: int, b: Request, db: DB):
     )
     if old:
         return invoice_view(db, old)
+    return create_invoice(db, folio, r, b.request_id)
+
+
+def create_invoice(db, folio, r, request_id):
     stay = db.get(Stay, folio.stay_id)
     bill = bill_of(db, r, folio)
     # Writes are serialized, so the next number cannot be taken twice.
@@ -493,7 +515,7 @@ def issue_invoice(key: int, b: Request, db: DB):
     i = Invoice(
         folio_id=folio.id,
         number=f"INV-{number:06}",
-        request_id=b.request_id,
+        request_id=request_id,
         issued_at=now(db),
         snapshot=dict(
             reference=r.reference,
